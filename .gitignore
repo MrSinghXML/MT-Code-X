@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Personal trading data (kept on this PC only)
+*.csv
+*.xlsx
+*.sqlite3
+basket_data/
+report_runs/
+schema_audit/
+mcp_diagnostics/
+
+# Design review screenshots (may show portfolio data)
+.impeccable/
+
+# Old backups
+*.bak
+
+# Logs and env files
+*.log
+.env
+.env.*

@@ -1,0 +1,2541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>mCode</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121821; --panel2:#161e29; --border:#232d3b;
+    --text:#e6edf3; --muted:#8b98a9; --accent:#3ba55d; --accent2:#4f8cff;
+    --danger:#e5534b; --warn:#d4a72c;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);}
+  header{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  header h1{font-size:18px;margin:0;font-weight:600;}
+  #connDot,#toolsDot,#toolsNewDot{width:9px;height:9px;border-radius:50%;background:var(--danger);display:inline-block;margin-right:6px;}
+  #connDot.ok,#toolsDot.ok{background:var(--accent);}
+  #toolsNewDot{display:none;background:#eab308;}
+  #toolsNewDot.show{display:inline-block;}
+  .status-indicator{display:inline-flex;align-items:center;margin-left:16px;font-size:12px;color:var(--text);}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 24px 80px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:16px;}
+  .card h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 14px;}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  input[type=text], input[type=number], select{
+    background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:8px 10px;border-radius:6px;font-size:13px;min-width:110px;
+  }
+  input[type=text]:focus, input[type=number]:focus, select:focus{outline:1px solid var(--accent2);}
+  .field{display:flex;flex-direction:column;}
+  .field.disabled-field{opacity:.45;}
+  .field.disabled-field input,.field.disabled-field select{filter:blur(.6px);opacity:.65;cursor:not-allowed;}
+  .field.disabled-field input:disabled,.field.disabled-field select:disabled{background:var(--bg);}
+  .toggle{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  .toggle button{flex:1;padding:9px 18px;background:var(--panel2);color:var(--muted);border:none;cursor:pointer;font-size:13px;font-weight:600;}
+  .toggle button.active{background:var(--accent2);color:#fff;}
+  .dim{border-top:1px solid var(--border);padding-top:14px;margin-top:14px;}
+  .dim:first-child{border-top:none;margin-top:0;padding-top:0;}
+  .dim-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .dim-head b{font-size:13px;}
+  .switch{position:relative;width:38px;height:20px;flex-shrink:0;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;cursor:pointer;inset:0;background:var(--border);border-radius:20px;transition:.15s;}
+  .slider:before{content:"";position:absolute;height:14px;width:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;}
+  .switch input:checked + .slider{background:var(--accent);}
+  .switch input:checked + .slider:before{transform:translateX(18px);}
+  .dim-body{display:none;padding-left:2px;}
+  .dim-body.show{display:block;}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;display:none!important;}
+  button.primary{background:var(--accent2);color:#fff;border:none;padding:10px 20px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;}
+  button.primary:hover{filter:brightness(1.1);}
+  button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border);padding:10px 20px;border-radius:6px;font-size:13px;cursor:pointer;}
+  button.danger{background:var(--danger);color:#fff;border:none;padding:8px 16px;border-radius:6px;font-size:12px;cursor:pointer;}
+  button:disabled{opacity:.5;cursor:not-allowed;}
+  #previewBox{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:12px;max-height:160px;overflow:auto;color:var(--muted);white-space:pre-wrap;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);}
+  th{color:var(--muted);font-weight:600;}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600;}
+  .pill.done{background:rgba(59,165,93,.15);color:var(--accent);}
+  .pill.error{background:rgba(229,83,75,.15);color:var(--danger);}
+  .pill.creating{background:rgba(79,140,255,.15);color:var(--accent2);}
+  .pill.updating{background:rgba(79,140,255,.15);color:var(--accent2);}
+  .pill.invalid{background:rgba(212,167,44,.15);color:var(--warn);}
+  progress{width:100%;height:8px;accent-color:var(--accent2);}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .small{font-size:12px;color:var(--muted);}
+  .msg{padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:12px;}
+  .msg.error{background:rgba(229,83,75,.12);color:var(--danger);border:1px solid rgba(229,83,75,.3);}
+  .msg.ok{background:rgba(59,165,93,.12);color:var(--accent);border:1px solid rgba(59,165,93,.3);}
+  .footerbar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding:14px 0;margin-top:8px;display:flex;gap:12px;align-items:center;}
+  .tag-list{max-height:260px;overflow:auto;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;}
+  .tag-row{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px;}
+  .tag-row:last-child{border-bottom:none;}
+  .tag-name{font-weight:600;min-width:180px;}
+  .tag-meta{color:var(--muted);font-size:12px;}
+  .tag-preview{max-height:280px;overflow:auto;background:var(--panel2);border:1px solid var(--border);border-radius:8px;margin-top:12px;}
+  .tag-preview table{margin:0;}
+  .tag-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+  .time-control{display:inline-flex;align-items:center;gap:0;background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:0 6px;height:34px;width:150px;}
+  .time-control:focus-within{outline:1px solid var(--accent2);}
+  .time-part{width:36px!important;min-width:36px!important;padding:7px 2px!important;border:none!important;background:transparent!important;text-align:center;font-variant-numeric:tabular-nums;}
+  .time-part:focus{outline:none!important;}
+  .time-colon{font-weight:700;color:var(--muted);user-select:none;pointer-events:none;}
+  .time-hidden{display:none!important;}
+  #controlStripCard{position:relative;}
+  .control-strip{display:grid;grid-template-columns:minmax(330px,1.8fr) 1px minmax(180px,.9fr) 1px minmax(300px,1.6fr) 1px minmax(140px,.65fr);gap:18px;align-items:center;}
+  .strip-col h2{margin:0 0 10px;color:var(--text);font-size:12px;letter-spacing:.04em;}
+  .strip-divider{width:1px;height:74px;background:var(--border);}
+  .source-col .row{align-items:flex-end;}
+  .param-option{display:flex!important;align-items:center;gap:8px;padding:6px 0;font-size:13px;color:var(--text)!important;cursor:pointer;}
+  .change-tag-btn{min-width:130px;}
+  .parameter-section{transition:none;}
+  /* Trail Change: Profit Increase and Trail are independent responsive blocks. */
+  #trail_change_row{width:100%;max-width:100%;box-sizing:border-box;flex-direction:column;align-items:stretch;gap:12px;}
+  .trail-change-block{display:block;clear:both;width:100%;max-width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;}
+  .trail-change-block-secondary{margin-top:0;}
+  .trail-change-title{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#b5c1d2;text-transform:uppercase;}
+  .trail-change-grid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;width:100%;max-width:100%;box-sizing:border-box;}
+  .trail-change-grid .field{flex:0 0 122px;width:122px;min-width:0;}
+  .trail-change-grid input[type=number]{box-sizing:border-box;width:100%;min-width:0;}
+  .trail-change-grid label{max-width:122px;line-height:1.25;}
+  /* Strategy Tag manager is a compact anchored popover, not a full-screen modal. */
+  .tag-modal-overlay{position:absolute;top:92px;right:12px;z-index:200;display:block;width:300px;height:300px;pointer-events:none;}
+  .tag-modal{box-sizing:border-box;width:300px;height:300px;max-width:300px;max-height:300px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.48);padding:10px;display:flex;flex-direction:column;pointer-events:auto;overflow:hidden;}
+  .tag-modal-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex:0 0 auto;}
+  .tag-modal-header h2{margin:0 0 3px;font-size:12px;color:var(--text);}
+  .modal-close{padding:4px 8px!important;min-width:30px;}
+  .tag-summary{font-size:12px;line-height:1.35;color:var(--muted);padding:5px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel2);margin-bottom:5px;flex:0 0 auto;}
+  .tag-modal-table{height:155px;min-height:0;max-height:155px;overflow:auto;background:var(--panel2);border:1px solid var(--border);border-radius:6px;margin-top:0;flex:0 0 155px;}
+  .tag-modal-table table{width:100%;min-width:0;table-layout:fixed;margin:0;font-size:12px;}
+  .tag-modal-table th{position:sticky;top:0;background:var(--panel2);z-index:2;white-space:nowrap;}
+  .tag-modal-table td,.tag-modal-table th{padding:4px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tag-modal-table th:nth-child(1),.tag-modal-table td:nth-child(1){width:18px;}
+  .tag-modal-table th:nth-child(2),.tag-modal-table td:nth-child(2){width:28%;}
+  .tag-modal-table th:nth-child(3),.tag-modal-table td:nth-child(3){width:25%;}
+  .tag-modal-table th:nth-child(4),.tag-modal-table td:nth-child(4){width:25%;}
+  .tag-modal-table th:nth-child(5),.tag-modal-table td:nth-child(5){width:17%;}
+  .tag-new{font-weight:700;color:var(--accent);}
+  .tag-old{color:var(--muted);}
+  .tag-status-cell{font-weight:600;}
+  .tag-row-error{color:var(--danger);}
+  .tag-modal .footerbar{padding:6px 0 0;margin-top:5px;gap:5px;min-height:30px;flex:0 0 auto;}
+  .tag-modal .footerbar button{font-size:12px;padding:6px 7px;}
+  .tag-modal .footerbar .small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  @media(max-width:900px){.control-strip{grid-template-columns:1fr;gap:14px}.strip-divider{width:100%;height:1px}.tag-modal-overlay{position:absolute;top:92px;right:8px;width:300px;height:300px}.tag-modal{width:300px;height:300px;max-width:300px;max-height:300px;}.tag-modal-table{height:155px;max-height:155px;flex-basis:155px;}}
+
+  /* mCode premium UI refresh */
+  :root{
+    --bg:#080c12; --panel:#111823; --panel2:#151e2b; --border:#273346;
+    --text:#edf3fb; --muted:#8e9caf; --accent:#35c878; --accent2:#5b8cff;
+    --danger:#ef625b; --warn:#e4b44a;
+  }
+  body{background:
+    radial-gradient(circle at 12% -10%,rgba(91,140,255,.07),transparent 30%),
+    radial-gradient(circle at 90% 0%,rgba(53,200,120,.045),transparent 25%),
+    #0d131c;
+    letter-spacing:.01em;
+  }
+  header{padding:17px 28px;background:rgba(10,15,22,.90);backdrop-filter:blur(14px);border-bottom:1px solid rgba(110,130,160,.16);box-shadow:0 8px 28px rgba(0,0,0,.18);}
+  .brand-title{display:flex;align-items:center;gap:9px;font-size:19px!important;letter-spacing:-.02em;}
+  .brand-mark{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent2),#7b6cff);box-shadow:0 6px 18px rgba(91,140,255,.28);font-weight:800;color:#fff;}
+  .wrap{max-width:1220px;padding:22px 24px 80px;}
+  .card{background:linear-gradient(180deg,rgba(18,24,33,.98),rgba(15,21,29,.98));border:1px solid rgba(92,113,145,.22);border-radius:13px;box-shadow:0 16px 42px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.025);}
+  .card h2{font-size:12px;color:#b5c1d2;letter-spacing:.08em;}
+  .control-strip{grid-template-columns:minmax(285px,.9fr) 1px minmax(310px,1.14fr) 1px minmax(365px,1.22fr);gap:14px;align-items:start;}
+  .strip-col{min-width:0;}
+  .strip-col h2{margin:1px 0 10px;color:#e9f0f8;font-size:12px;font-weight:700;}
+  .strip-divider{height:76px;background:linear-gradient(180deg,transparent,rgba(120,140,170,.28),transparent);}
+  .source-control-line{display:flex;align-items:center;gap:9px;min-height:40px;}
+  .source-mode-toggle{width:205px;flex:0 0 205px;}
+  .source-mode-toggle button{padding:9px 13px;white-space:nowrap;}
+  .source-dynamic-row{display:flex;align-items:center;gap:8px;min-width:0;}
+  .source-id-field{min-width:120px;flex:1;}
+  .source-id-field label,.source-filter-field label{display:none;}
+  .source-id-field input,.source-filter-field input{width:100%;min-width:0;}
+  .source-search-row{flex:1;align-items:center;}
+  .source-search-row .secondary{white-space:nowrap;padding:9px 11px;}
+  .source-search-row{min-width:0;align-items:center;}
+  .source-search-row .small{max-width:115px;}
+  .source-filter-field{min-width:105px;flex:1;}
+  .source-control-line .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .source-col .source-control-line{align-items:center;}
+  .source-col .source-dynamic-row{align-items:center;}
+  .source-col .toggle{align-self:center;}
+
+  .source-col .source-control-line{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+  #loadSourcesBtn{white-space:nowrap;min-height:36px;width:112px;padding:8px 10px}
+  .source-filter-field{flex:0 0 122px;width:122px;min-width:122px}
+  .source-filter-field label{display:block;margin:0 0 4px}
+  #srcSearchInfo{min-width:72px;max-width:none;align-self:center}
+  .tag-top-actions{display:flex;flex-direction:row;gap:7px;align-items:center;flex-wrap:nowrap}.tag-top-actions .change-tag-btn{min-width:0;padding:10px 13px;font-size:12px;white-space:nowrap}
+  #paramDropdownPanel{right:auto!important;width:min(520px,calc(100vw - 48px));max-height:min(65vh,410px);overflow:auto;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;row-gap:2px;padding:10px 12px!important}
+  #paramDropdownPanel .param-option{min-width:0;margin:0;padding:7px 4px;line-height:1.3;font-size:14px}
+  #paramDropdownPanel .param-option input{flex:0 0 auto;margin:0}
+  #paramDropdownPanel .param-menu-col{display:flex;flex-direction:column;gap:2px;min-width:0}
+  @media(max-width:620px){#paramDropdownPanel{width:min(400px,calc(100vw - 48px));grid-template-columns:1fr}}
+  .source-results-head{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .source-results-head button{padding:7px 10px;font-size:12px}
+  .source-tag-field{display:flex;flex-direction:column;gap:4px;margin:0 6px 0 0;min-width:190px;font-size:12px}
+  .source-tag-field{position:relative}
+  .source-tag-field label{margin:0}
+  #srcTagTrigger{width:210px;min-height:34px;padding:7px 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .source-tag-menu{position:absolute;top:100%;left:0;z-index:60;width:max(210px,100%);max-height:250px;overflow:auto;margin-top:4px;padding:4px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;box-shadow:0 12px 28px #0008}
+  .source-tag-menu[hidden]{display:none}
+  .source-tag-menu button{display:block;width:100%;padding:7px 9px;border:0;border-radius:5px;background:transparent;color:var(--text);text-align:left;font-size:12px;cursor:pointer}
+  .source-tag-menu button:hover{background:#263650}
+  .source-tag-menu .small{display:block;padding:8px}
+  #srcSelectedCount{align-self:center}
+  #srcResultsBox{margin-top:12px!important;padding-top:10px!important}
+  /* Unified interaction language: every editable field and button gets the same clean blue hover outline. */
+  input[type=text],input[type=number],select{background:rgba(21,30,43,.9);border:1px solid #2b394e;border-radius:8px;transition:border-color .16s,box-shadow .16s,background .16s;}
+  input[type=text]:hover,input[type=number]:hover,select:hover{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2);background:#192434;}
+  input[type=text]:focus,input[type=number]:focus,select:focus{outline:none;box-shadow:0 0 0 1px var(--accent2);border-color:var(--accent2);background:#192434;}
+  button{transition:background .16s,border-color .16s,box-shadow .16s,filter .16s,color .16s;transform:none!important;}
+  button:not(:disabled):hover{transform:none!important;box-shadow:0 0 0 1px var(--accent2)!important;border-color:var(--accent2)!important;}
+  button:not(:disabled):active{transform:none!important;box-shadow:0 0 0 1px var(--accent2)!important;}
+  button.primary{background:linear-gradient(135deg,#5b8cff,#4b74e8);border-radius:8px;box-shadow:none;}
+  button.secondary{background:linear-gradient(180deg,#182231,#141d29);border-color:#2b394e;border-radius:8px;box-shadow:none;}
+  button.secondary:hover{background:linear-gradient(180deg,#1c293b,#182231);border-color:#3a4b64;}
+  .toggle{border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.02);}
+  .toggle button{min-height:36px;}
+  .toggle button.active{background:linear-gradient(135deg,#5b8cff,#4b78ed);box-shadow:inset 0 1px 0 rgba(255,255,255,.16);}
+  .toggle button:not(.active):hover{background:#1b2738;color:var(--text);}
+  .change-tag-btn{min-width:130px;background:linear-gradient(135deg,#1a2737,#15202d)!important;border-color:#3a4b64!important;font-weight:700;}
+  .tag-modal-overlay{top:74px;right:10px;}
+  .tag-modal{background:linear-gradient(180deg,#141d29,#101721);border-color:#334258;box-shadow:0 20px 50px rgba(0,0,0,.58),0 0 0 1px rgba(91,140,255,.05);}
+  .tag-modal .footerbar{background:transparent;}
+  .tag-modal .primary{background:linear-gradient(135deg,#35c878,#25a960)!important;}
+  @media(max-width:900px){
+    .control-strip{grid-template-columns:1fr;gap:14px;}
+    .strip-divider{width:100%;height:1px;}
+    .source-control-line{align-items:stretch;flex-wrap:wrap;}
+    .source-mode-toggle{flex:1 1 280px;width:auto;}
+    .source-dynamic-row{flex:1 1 280px;}
+    .tag-modal-overlay{position:absolute;top:74px;right:8px;}
+  }
+
+  @media(max-width:620px){
+    .trail-change-grid{display:grid;grid-template-columns:repeat(2,minmax(0,122px));gap:12px;}
+    .trail-change-grid .field{width:122px;}
+  }
+  @media(max-width:390px){
+    .trail-change-grid{grid-template-columns:minmax(0,122px);}
+  }
+</style>
+<style>
+.action-editor-extra{display:grid;gap:9px;margin:12px 0 8px}
+.action-row{display:flex;align-items:end;flex-wrap:wrap;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);color:var(--text)}
+.action-row label{display:grid;gap:4px;font-size:12px;color:var(--muted);min-width:82px}
+.action-row label[hidden]{display:none}
+.action-row input,.action-row select{min-height:32px;max-width:165px}
+.action-row .act-leg input,.action-row .act-count input,.action-row .act-qty input,.action-row .act-delay,.action-row .act-risk input{width:82px}
+.action-row .act-opposite{display:flex;align-items:center;gap:5px}
+.action-row .act-opposite input{min-height:auto}
+.header-actions{display:flex;align-items:center;gap:20px}
+.theme-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)}
+.theme-switch button{min-width:55px;padding:6px 10px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:12px;font-weight:650;cursor:pointer}
+.theme-switch button[aria-pressed="true"]{background:var(--accent2);color:#fff}
+.theme-switch button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+@media(max-width:600px){.header-actions{gap:8px}.status-indicator{margin-left:7px}.theme-switch button{min-width:44px;padding:6px}}
+@media(max-width:620px){.footerbar{flex-wrap:wrap}.footerbar>div[style*="flex:1"]{display:none}.tag-top-actions{flex-wrap:wrap}}
+body[data-theme="light"]{
+  --bg:#f4f6f7;--panel:#ffffff;--panel2:#f5f7f8;--border:#d5dfe4;
+  --text:#182630;--muted:#566b78;--accent:#087a66;--accent2:#235e99;
+  --danger:#bf3e43;--warn:#946419;
+  background:#f4f6f7;color:var(--text);
+}
+body[data-theme="light"] header{background:#fff;border-bottom-color:#d9e1e5;box-shadow:0 1px 8px rgba(28,47,59,.05)}
+body[data-theme="light"] .brand-mark{background:#235e99;box-shadow:none}
+body[data-theme="light"] .card{background:#fff;border-color:#d7e0e5;box-shadow:0 2px 12px rgba(28,47,59,.055)}
+body[data-theme="light"] .card h2,body[data-theme="light"] .strip-col h2{color:#334a57}
+body[data-theme="light"] .strip-divider{background:#d9e2e6}
+body[data-theme="light"] input[type=text],body[data-theme="light"] input[type=number],body[data-theme="light"] select{background:#fff;border-color:#cbd8de;color:#182630}
+body[data-theme="light"] input[type=text]:hover,body[data-theme="light"] input[type=number]:hover,body[data-theme="light"] select:hover,
+body[data-theme="light"] input[type=text]:focus,body[data-theme="light"] input[type=number]:focus,body[data-theme="light"] select:focus{background:#fff;border-color:#235e99;box-shadow:0 0 0 2px rgba(35,94,153,.13)}
+body[data-theme="light"] button.primary{background:#235e99;color:#fff}
+body[data-theme="light"] button.secondary{background:#fff;border-color:#cbd8de;color:#263945}
+body[data-theme="light"] button.secondary:hover{background:#edf3f6;border-color:#8fa8b7}
+body[data-theme="light"] .change-tag-btn{background:#fff!important;border-color:#cbd8de!important;color:#263945!important}
+body[data-theme="light"] .toggle button{background:#f1f4f6;color:#4d6270}
+body[data-theme="light"] .toggle button.active{background:#235e99;color:#fff;box-shadow:none}
+body[data-theme="light"] .toggle button:not(.active):hover{background:#e8eff3;color:#182630}
+body[data-theme="light"] #paramDropdownPanel,body[data-theme="light"] .source-tag-menu,body[data-theme="light"] .tag-modal,
+body[data-theme="light"] .tag-preview,body[data-theme="light"] .tag-modal-table{background:#fff!important;border-color:#d1dde2;box-shadow:0 12px 28px rgba(28,47,59,.14)}
+body[data-theme="light"] .source-tag-menu button:hover{background:#eaf1f5}
+body[data-theme="light"] .tag-modal .primary{background:#087a66!important}
+body[data-theme="light"] .tag-summary,body[data-theme="light"] .action-row,body[data-theme="light"] #previewBox,
+body[data-theme="light"] #srcCheckList{background:#f5f7f8!important;border-color:#d5dfe4!important}
+body[data-theme="light"] .tag-row{border-bottom-color:#e4eaed}
+body[data-theme="light"] .footerbar{background:#f4f6f7}
+body[data-theme="light"] .theme-switch{background:#edf1f3}
+body[data-theme="light"] .theme-switch button[aria-pressed="true"]{background:#235e99}
+</style>
+
+<style>
+/* mCode design system refinement */
+:root{
+  --bg:#0b1118;--panel:#121b26;--panel2:#182332;--border:#2a394c;
+  --text:#edf3f8;--muted:#a6b3c1;--accent:#31bd79;--accent2:#5e8df7;
+  --danger:#ec6b66;--warn:#dfb454;--focus:#91adff;
+  --surface-shadow:0 8px 24px rgba(0,0,0,.18);
+  --card-radius:12px;--control-radius:7px;
+}
+body[data-theme="light"]{
+  --bg:#f2f5f7;--panel:#fff;--panel2:#f5f8fa;--border:#d2dde4;
+  --text:#172833;--muted:#536a79;--accent:#087a66;--accent2:#245f9e;
+  --danger:#bb4146;--warn:#8c6017;--focus:#245f9e;
+  --surface-shadow:0 3px 12px rgba(26,48,62,.07);
+}
+body{
+  background:var(--bg)!important;color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;
+  font-size:14px;line-height:1.5;letter-spacing:0;
+  transition:background-color .18s ease,color .18s ease;
+}
+::selection{background:color-mix(in srgb,var(--accent2) 32%,transparent);color:var(--text)}
+.wrap{width:100%;max-width:1500px!important;margin-inline:auto;padding:22px clamp(16px,2vw,30px) 72px!important}
+.card{background:var(--panel)!important;border:1px solid var(--border)!important;border-radius:var(--card-radius)!important;box-shadow:var(--surface-shadow)!important}
+#controlStripCard{padding:20px 22px!important}
+#controlStripCard .control-strip{grid-template-columns:minmax(280px,1.05fr) 1px minmax(290px,1.08fr) 1px minmax(320px,1.15fr);gap:22px;align-items:center}
+#controlStripCard .strip-col{min-width:0}
+.strip-col h2{margin:0 0 12px!important;color:var(--muted)!important;font-size:12px!important;font-weight:700;letter-spacing:.045em}
+.strip-divider{background:var(--border)!important;opacity:.9}
+.brand-title{font-size:20px!important;letter-spacing:-.02em}
+.brand-mark{box-shadow:0 3px 12px rgba(94,141,247,.24)!important}
+.header-actions{gap:14px}
+.field label,.field>label,.small,.hint,.status-indicator{color:var(--muted)}
+.field label,.field>label{font-size:13px;line-height:1.35;font-weight:600}
+button,input,select,textarea{font-family:inherit;font-variant-numeric:tabular-nums}
+button{border-radius:var(--control-radius);transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .12s ease}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus)!important;outline-offset:2px!important}
+button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+input:not([type="checkbox"]):not([type="radio"]),select,textarea{
+  color:var(--text)!important;background:var(--panel2)!important;border-color:var(--border)!important;
+  border-radius:var(--control-radius);font-size:14px;min-height:36px;
+}
+input::placeholder,textarea::placeholder{color:var(--muted)!important;opacity:.88}
+input[type="checkbox"],input[type="radio"]{accent-color:var(--accent2)}
+.primary{background:var(--accent2)!important;background-image:none!important;border-color:var(--accent2)!important;border-radius:var(--control-radius);font-weight:650}
+#applyBtn,#applyTagsBtn{background:var(--accent)!important;background-image:none!important;border-color:var(--accent)!important;color:#fff!important}
+.secondary{color:var(--text)!important;background:var(--panel2)!important;background-image:none!important;border:1px solid var(--border)!important;border-radius:var(--control-radius)}
+.secondary:hover{background:color-mix(in srgb,var(--panel2) 78%,var(--accent2))!important;border-color:color-mix(in srgb,var(--border) 55%,var(--accent2))!important}
+.param-menu-col,.param-dropdown-panel,.source-tag-menu,.tag-modal,.tag-modal-header,.tag-preview,.tag-summary{color:var(--text)}
+.param-dropdown-panel,.source-tag-menu{background:var(--panel2)!important;border-color:var(--border)!important;box-shadow:var(--surface-shadow)!important}
+.footerbar{background:var(--panel2)!important;border-top:1px solid var(--border)!important;color:var(--text)}
+table{font-variant-numeric:tabular-nums}
+th{color:var(--text)}
+#srcCheckList,.tag-preview,.tag-modal-table{border-color:var(--border)!important}
+@media(max-width:1120px){
+  #controlStripCard .control-strip{grid-template-columns:minmax(220px,.95fr) 1px minmax(250px,1.05fr) 1px minmax(275px,1fr);gap:14px}
+}
+@media(max-width:900px){
+  .wrap{padding:16px 16px 56px!important}
+  #controlStripCard{padding:18px!important}
+  #controlStripCard .control-strip{grid-template-columns:1fr;gap:16px}
+  #controlStripCard .strip-divider{display:none}
+  #controlStripCard .strip-col{padding-bottom:13px;border-bottom:1px solid var(--border)}
+  #controlStripCard .strip-col:last-child{padding-bottom:0;border-bottom:0}
+}
+@media(max-width:620px){
+  .wrap{padding:12px 10px 44px!important}
+  #controlStripCard{padding:14px!important}
+  .header-actions{gap:8px;flex-wrap:wrap}
+  .source-control-line{flex-wrap:wrap}
+  .primary,.secondary{min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="brand-title"><span class="brand-mark">m</span>Code</h1>
+  <div class="header-actions"><div class="theme-switch" role="group" aria-label="Dashboard theme"><button type="button" data-theme-choice="dark" aria-pressed="true" onclick="setDashboardTheme('dark')">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false" onclick="setDashboardTheme('light')">Light</button></div><div><span class="status-indicator"><span id="toolsDot"></span><span id="toolsNewDot" title="New MCP tools compared with baseline"></span>Tools</span><span class="status-indicator"><span id="connDot"></span>Connection</span></div></div>
+</header>
+
+<div class="wrap">
+
+  <div class="card" id="controlStripCard">
+    <div class="control-strip">
+      <div class="strip-col source-col">
+        <h2>SOURCE PORTFOLIOS</h2>
+        <div class="source-control-line">
+          <button class="primary" id="loadSourcesBtn" type="button" onclick="loadAllPortfolios()">Load all</button>
+          <div class="field source-filter-field"><label for="srcFilterTerm">Find portfolio</label>
+            <input type="text" id="srcFilterTerm" placeholder="Find portfolio…" oninput="renderSourceCheckList()">
+          </div>
+          <span id="srcSearchInfo" class="small" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="strip-divider"></div>
+
+      <div class="strip-col param-col">
+        <h2>PARAMETERS TO MODIFY</h2>
+        <div class="field" id="paramDropdownWrap" style="max-width:230px;position:relative" onmouseenter="openParamDropdown()" onmouseleave="scheduleParamDropdownClose()" onfocusin="openParamDropdown()" onfocusout="if(!this.contains(event.relatedTarget))scheduleParamDropdownClose()">
+          <button type="button" class="secondary" id="paramDropdownBtn" aria-haspopup="true" aria-expanded="false" onclick="openParamDropdown()"
+            style="text-align:left;display:flex;justify-content:space-between;align-items:center;width:100%;gap:10px">
+            <span id="paramDropdownLabel">Select parameters…</span><span>▾</span>
+          </button>
+          <div id="paramDropdownPanel" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--panel2);
+            border:1px solid var(--border);border-radius:8px;margin-top:0;padding:8px 14px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4)" onmouseenter="cancelParamDropdownClose()" onmouseleave="scheduleParamDropdownClose()">
+            <div class="param-menu-col">
+            <label class="param-option"><input type="checkbox" id="param_chk_et" onchange="setParamOn('et', this.checked)"> Time</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_strike" onchange="setParamOn('strike', this.checked)"> Strike</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_sw" onchange="setParamOn('sw', this.checked)"> Straddle Width</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_target" onchange="setParamOn('target', this.checked)"> Target</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_sl" onchange="setParamOn('sl', this.checked)"> Stop Loss</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_wt" onchange="setParamOn('wt', this.checked)"> Wait &amp; Trade</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_on_target_action" onchange="setParamOn('on_target_action', this.checked)"> On Target</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_on_sl_action" onchange="setParamOn('on_sl_action', this.checked)"> On SL</label>
+            </div>
+            <div class="param-menu-col">
+            <label class="param-option"><input type="checkbox" id="param_chk_cwt" onchange="setParamOn('cwt', this.checked)"> Combined Wait &amp; Trade</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_ctgt" onchange="setParamOn('ctgt', this.checked)"> Combined Target</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_csl" onchange="setParamOn('csl', this.checked)"> Combined Stop Loss</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_cst" onchange="setParamOn('cst', this.checked)"> Combined SL Trail</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_trail" onchange="setParamOn('trail', this.checked)"> Trail Leg SL</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_clone" onchange="setParamOn('clone', this.checked)"> Clone Underlying</label>
+            <label class="param-option"><input type="checkbox" id="param_chk_sqoff" onchange="setParamOn('sqoff', this.checked)"> SQOFF</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strip-divider"></div>
+
+      <div class="strip-col tag-col">
+        <h2>STRATEGY TAG</h2>
+        <div class="tag-top-actions">
+          <button class="secondary change-tag-btn" onclick="openTagManager()">CHANGE TAG</button>
+          <button class="secondary change-tag-btn" onclick="openSameTagManager()">SAME TAG</button>
+          <button class="secondary change-tag-btn" onclick="createMissingTags()">CREATE TAG</button>
+        </div>
+        <div id="tagTopStatus" class="small" style="margin-top:7px"></div>
+      </div>
+    </div>
+
+    <div id="tagManagerCard" class="tag-modal-overlay" style="display:none">
+      <div class="tag-modal">
+        <div class="tag-modal-header">
+          <div>
+            <h2>CHANGE STRATEGY TAG</h2>
+            <div id="tagStatus" class="small">Loading…</div>
+          </div>
+          <button class="secondary modal-close" onclick="closeTagManager()">✕</button>
+        </div>
+        <div class="tag-summary" id="tagSummary">Preparing portfolio/tag map…</div>
+        <div id="tagShortage" style="display:none"></div>
+        <div id="tagPreview" class="tag-preview tag-modal-table"></div>
+        <div class="footerbar" style="position:static">
+          <button class="primary" id="applyTagsBtn" onclick="applyStrategyTags()" style="background:var(--accent)">APPLY</button>
+          <button class="secondary" onclick="closeTagManager()">CANCEL</button>
+          <div style="flex:1"></div>
+          <span id="tagApplyStatus" class="small"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="sameTagManagerCard" class="tag-modal-overlay" style="display:none">
+      <div class="tag-modal">
+        <div class="tag-modal-header">
+          <div>
+            <h2>SAME STRATEGY TAG</h2>
+            <div id="sameTagStatus" class="small">Choose one tag for all selected portfolios.</div>
+          </div>
+          <button class="secondary modal-close" onclick="closeSameTagManager()">✕</button>
+        </div>
+        <div class="tag-summary" id="sameTagSummary"></div>
+        <div class="row" style="align-items:flex-end">
+          <div class="field" style="min-width:260px;position:relative" onmouseleave="document.getElementById('sameTagExistingOptions').style.display='none'"><label>Use Existing Tag</label>
+            <input id="sameTagExisting" type="text" placeholder="Search existing tag..." autocomplete="off" onfocus="filterSameTagOptions()" onclick="showAllSameTagOptions()" oninput="filterSameTagOptions()" onkeydown="if(event.key==='Escape')document.getElementById('sameTagExistingOptions').style.display='none'">
+            <div id="sameTagExistingOptions" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:50;max-height:92px;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:6px;margin-top:0;box-shadow:0 8px 18px rgba(0,0,0,.22)"></div>
+          </div>
+          <button class="secondary" type="button" onclick="chooseExistingSameTag()">USE EXISTING</button>
+        </div>
+        <div class="row" style="align-items:flex-end;margin-top:12px">
+          <div class="field" style="min-width:260px"><label>Or Add New Tag</label><input id="sameTagNew" type="text" placeholder="Enter new tag name"></div>
+          <button class="primary" type="button" onclick="applyNewSameTag()" style="background:var(--accent)">ADD &amp; USE</button>
+        </div>
+        <div id="sameTagApplyStatus" class="small" style="margin-top:12px"></div>
+        <div class="footerbar" style="position:static;margin-top:14px">
+          <button class="secondary" onclick="closeSameTagManager()">CANCEL</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="srcResultsBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+      <div class="source-results-head">
+        <div class="source-tag-field" onmouseleave="closeSourceTagMenu()"><label for="srcTagTrigger">Strategy tag</label>
+          <button id="srcTagTrigger" class="secondary" type="button" aria-expanded="false" onclick="toggleSourceTagMenu()">Select tag… ▾</button>
+          <div id="srcTagMenu" class="source-tag-menu" hidden></div>
+          <select id="srcTagSelect" hidden aria-hidden="true"><option value="">Select tag…</option></select>
+        </div>
+        <button class="secondary" type="button" onclick="selectAllSources(true)">Select all</button>
+        <button class="secondary" type="button" onclick="selectAllSources(false)">Select none</button>
+        <span id="srcSelectedCount" class="small"></span>
+      </div>
+      <div id="srcCheckList" style="max-height:220px;overflow:auto;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;"></div>
+    </div>
+  </div>
+
+  <div class="card parameter-section" id="timeCard" style="display:none">
+    <h2>4. Time Parameters</h2>
+    <div id="dim-et" class="dim-body">
+      <div class="row" style="margin-bottom:10px">
+        <div class="field"><label>Time Mode</label>
+          <div class="toggle" style="max-width:200px">
+            <button id="et_mode_same" class="active" onclick="setMode('et','same')">Same</button>
+            <button id="et_mode_change" onclick="setMode('et','change')">Change</button>
+          </div>
+        </div>
+        <div class="hint" style="margin:0;align-self:center">Same = one Start / End / Square-off set for all selected portfolios. Change = generate timing variants.</div>
+      </div>
+
+      <div class="row" id="et_same_row">
+        <div class="field"><label>Start Time</label><span class="time-control" data-time-control="et_same">
+            <input class="time-part" id="et_same_h" type="text" inputmode="numeric" maxlength="2" value="09" aria-label="Hour">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="et_same_m" type="text" inputmode="numeric" maxlength="2" value="16" aria-label="Minute">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="et_same_s" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Second">
+          </span><input class="time-hidden" type="hidden" id="et_same" value="09:16:00"></div>
+        <div class="field"><label>End Time</label><span class="time-control" data-time-control="et_same_end">
+            <input class="time-part" id="et_same_end_h" type="text" inputmode="numeric" maxlength="2" value="15" aria-label="Hour">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="et_same_end_m" type="text" inputmode="numeric" maxlength="2" value="40" aria-label="Minute">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="et_same_end_s" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Second">
+          </span><input class="time-hidden" type="hidden" id="et_same_end" value="15:40:00"></div>
+        <div class="field"><label>Square-off Time</label><span class="time-control" data-time-control="sqoff_same">
+            <input class="time-part" id="sqoff_same_h" type="text" inputmode="numeric" maxlength="2" value="15" aria-label="Hour">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="sqoff_same_m" type="text" inputmode="numeric" maxlength="2" value="40" aria-label="Minute">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="sqoff_same_s" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Second">
+          </span><input class="time-hidden" type="hidden" id="sqoff_same" value="15:40:00"></div>
+      </div>
+
+      <div class="row time-change-only" id="et_change_row" style="display:none !important">
+        <div class="field"><label>Start</label><span class="time-control" data-time-control="et_start">
+            <input class="time-part" id="et_start_h" type="text" inputmode="numeric" maxlength="2" value="09" aria-label="Hour">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="et_start_m" type="text" inputmode="numeric" maxlength="2" value="16" aria-label="Minute">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="et_start_s" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Second">
+          </span><input class="time-hidden" type="hidden" id="et_start" value="09:16:00"></div>
+        <div class="field"><label>End</label><span class="time-control" data-time-control="et_end">
+            <input class="time-part" id="et_end_h" type="text" inputmode="numeric" maxlength="2" value="15" aria-label="Hour">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="et_end_m" type="text" inputmode="numeric" maxlength="2" value="40" aria-label="Minute">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="et_end_s" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Second">
+          </span><input class="time-hidden" type="hidden" id="et_end" value="15:40:00"></div>
+        <div class="field"><label>Fine window until</label><span class="time-control" data-time-control="et_fine_until">
+            <input class="time-part" id="et_fine_until_h" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Hour">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="et_fine_until_m" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Minute">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="et_fine_until_s" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Second">
+          </span><input class="time-hidden" type="hidden" id="et_fine_until" value="00:00:00"></div>
+        <div class="field"><label>Fine step (min)</label><input type="number" id="et_fine_step" value="1" min="1" style="width:90px"></div>
+        <div class="field"><label>Coarse step (min)</label><input type="number" id="et_coarse_step" value="5" min="0.01" style="width:110px"></div>
+        <div class="field"><label>Extra minute-marks / hour</label><input type="text" id="et_extra" value="32,42,48" style="width:140px"></div>
+      </div>
+      <div class="hint" id="time_change_hint" style="display:none">Change mode generates Entry Time variants from Start through End. Fine window = 00:00:00 means no fine window; the whole range is iterated using Coarse step. Square-off stays at the selected Square-off Time.</div>
+
+      <div class="row" style="margin-top:12px;display:none" id="et_grid_options">
+        <button class="secondary" onclick="previewTimes()">Preview times</button>
+        <span id="et_count" class="small"></span>
+      </div>
+      <div id="et_preview" class="hint" style="margin-top:6px"></div>
+      <div class="hint" id="time_source_hint" style="display:none">Change mode: Start → End using Coarse step when Fine window is 00:00:00. Fine step is used only when a non-zero Fine window is set. Square-off stays fixed at the selected Same value. Loading a portfolio list replaces time defaults with the first selected portfolio's times.</div>
+    </div>
+  </div>
+
+  <div class="card parameter-section" id="sqoffCard" style="display:none">
+    <h2>SQOFF</h2>
+    <div id="dim-sqoff" class="dim-body">
+      <div class="row" style="margin-bottom:10px">
+        <div class="field"><label>SQOFF Mode</label>
+          <div class="toggle" style="max-width:200px">
+            <button id="sqoff_mode_same" class="active" onclick="setMode('sqoff','same')">Same</button>
+            <button id="sqoff_mode_change" onclick="setMode('sqoff','change')">Change</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row" id="sqoff_same_row">
+        <div class="field"><label>Square-off Time</label><span class="time-control" data-time-control="sqoff_param_same">
+            <input class="time-part" id="sqoff_param_same_h" type="text" inputmode="numeric" maxlength="2" value="15" aria-label="Hour">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="sqoff_param_same_m" type="text" inputmode="numeric" maxlength="2" value="40" aria-label="Minute">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="sqoff_param_same_s" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Second">
+          </span><input class="time-hidden" type="hidden" id="sqoff_param_same" value="15:40:00"></div>
+        <div class="field"><label>End Time</label><span class="time-control" data-time-control="sqoff_param_end">
+            <input class="time-part" id="sqoff_param_end_h" type="text" inputmode="numeric" maxlength="2" value="15" aria-label="Hour">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="sqoff_param_end_m" type="text" inputmode="numeric" maxlength="2" value="35" aria-label="Minute">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="sqoff_param_end_s" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Second">
+          </span><input class="time-hidden" type="hidden" id="sqoff_param_end" value="15:35:00"></div>
+      </div>
+
+      <div class="row" id="sqoff_change_row" style="display:none">
+        <div class="field"><label>SQOFF Start</label><span class="time-control" data-time-control="sqoff_param_start">
+            <input class="time-part" id="sqoff_param_start_h" type="text" inputmode="numeric" maxlength="2" value="15" aria-label="Hour">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="sqoff_param_start_m" type="text" inputmode="numeric" maxlength="2" value="40" aria-label="Minute">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="sqoff_param_start_s" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Second">
+          </span><input class="time-hidden" type="hidden" id="sqoff_param_start" value="15:40:00"></div>
+        <div class="field"><label>SQOFF Max</label><span class="time-control" data-time-control="sqoff_param_max">
+            <input class="time-part" id="sqoff_param_max_h" type="text" inputmode="numeric" maxlength="2" value="15" aria-label="Hour">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="sqoff_param_max_m" type="text" inputmode="numeric" maxlength="2" value="40" aria-label="Minute">
+            <span class="time-colon">:</span>
+            <input class="time-part" id="sqoff_param_max_s" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Second">
+          </span><input class="time-hidden" type="hidden" id="sqoff_param_max" value="15:40:00"></div>
+        <div class="field"><label>SQOFF Step (minutes)</label><input type="number" id="sqoff_param_step" value="5" min="1" step="1"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card parameter-section" id="trailCard" style="display:none">
+    <h2>Trail Leg SL</h2>
+    <div id="dim-trail" class="dim-body">
+      <div class="row">
+        <div class="field"><label for="trail_scope">Apply to</label><select id="trail_scope" onchange="document.getElementById('trail_legs_field').style.display=this.value==='specific'?'block':'none'"><option value="all">All legs individually</option><option value="specific">Specific leg numbers</option></select></div>
+        <div class="field" id="trail_legs_field" style="display:none"><label for="trail_legs">Leg numbers</label><input id="trail_legs" type="text" placeholder="e.g. 1, 3"></div>
+        <div class="field"><label for="trail_unit">Unit</label><select id="trail_unit"><option value="true" selected>Percent (%)</option><option value="false">Points</option></select></div>
+        <div class="toggle"><button id="trail_mode_same" class="active" onclick="setMode('trail','same')">Same</button><button id="trail_mode_change" onclick="setMode('trail','change')">Change</button></div>
+      </div>
+
+      <div class="row" id="trail_same_row" style="margin-top:12px">
+        <div class="field"><label for="trail_every">For Every Increase in Profit By</label><input id="trail_every" type="number" step="any" min="0" value="30"></div>
+        <div class="field"><label for="trail_by">Trail SL By</label><input id="trail_by" type="number" step="any" min="0" value="15"></div>
+      </div>
+
+      <div id="trail_change_row" style="display:none;margin-top:12px">
+        <div class="trail-change-block">
+          <div class="trail-change-title">Profit Increase</div>
+          <div class="trail-change-grid">
+            <div class="field"><label>Profit Increase Base</label><input id="trail_profit_start" type="number" step="any" min="0" value="20"></div>
+            <div class="field"><label>Profit Increase Max</label><input id="trail_profit_end" type="number" step="any" min="0" value="50"></div>
+            <div class="field"><label>Profit Increase Step</label><input id="trail_profit_step" type="number" step="any" min="0" value="5"></div>
+          </div>
+        </div>
+        <div class="trail-change-block trail-change-block-secondary">
+          <div class="trail-change-title">Trail</div>
+          <div class="trail-change-grid">
+            <div class="field"><label>Trail Base (% of Profit Increase)</label><input id="trail_base_pct" type="number" step="any" min="0" value="50"></div>
+            <div class="field"><label>Trail Max (% of Profit Increase)</label><input id="trail_max_pct" type="number" step="any" min="0" value="100"></div>
+            <div class="field"><label>Trail Step (absolute)</label><input id="trail_step" type="number" step="any" min="0" value="5"></div>
+          </div>
+        </div>
+      </div>
+      <div id="trail_source_info" class="small" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="card parameter-section" id="combinedTrailCard" style="display:none">
+    <h2>Combined SL Trail</h2>
+    <div id="dim-cst" class="dim-body">
+      <div class="row">
+        <span class="small">Whole rupees (₹)</span>
+        <div class="toggle"><button id="cst_mode_same" class="active" onclick="setMode('cst','same')">Same</button><button id="cst_mode_change" onclick="setMode('cst','change')">Change</button></div>
+      </div>
+
+      <div class="row" id="cst_same_row" style="margin-top:12px">
+        <div class="field"><label for="cst_every">For Every Increase in Profit By</label><input id="cst_every" type="number" step="any" min="0" value="1000"></div>
+        <div class="field"><label for="cst_by">Trail SL By</label><input id="cst_by" type="number" step="any" min="0" value="500"></div>
+      </div>
+
+      <div id="cst_change_row" style="display:none;margin-top:12px">
+        <div class="trail-change-block">
+          <div class="trail-change-title">Profit Increase</div>
+          <div class="trail-change-grid">
+            <div class="field"><label>Profit Increase Base</label><input id="cst_profit_start" type="number" step="any" min="0" value="1000"></div>
+            <div class="field"><label>Profit Increase Max</label><input id="cst_profit_end" type="number" step="any" min="0" value="3000"></div>
+            <div class="field"><label>Profit Increase Step</label><input id="cst_profit_step" type="number" step="any" min="0" value="500"></div>
+          </div>
+        </div>
+        <div class="trail-change-block trail-change-block-secondary">
+          <div class="trail-change-title">Trail</div>
+          <div class="trail-change-grid">
+            <div class="field"><label>Trail Base (% of Profit Increase)</label><input id="cst_base_pct" type="number" step="any" min="0" value="50"></div>
+            <div class="field"><label>Trail Max (% of Profit Increase)</label><input id="cst_max_pct" type="number" step="any" min="0" value="100"></div>
+            <div class="field"><label>Trail Step (absolute)</label><input id="cst_step" type="number" step="any" min="0" value="500"></div>
+          </div>
+        </div>
+      </div>
+      <div id="cst_source_info" class="small" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="card parameter-section" id="strikeCard" style="display:none">
+    <h2>Strike Selection</h2>
+    <div id="dim-strike" class="dim-body">
+      <div class="row">
+        <div class="field"><label>Apply to</label><select id="strike_scope"><option value="both">Both CE and PE legs</option><option value="ce">CE legs only</option><option value="pe">PE legs only</option></select></div>
+        <div class="field"><label>Select strike by</label><select id="strike_type" onchange="updateStrikeUI()"><option value="premium">Premium amount</option><option value="relative">ATM / strike offset</option></select></div>
+        <div class="toggle"><button id="strike_mode_same" class="active" onclick="setMode('strike','same')">Same</button><button id="strike_mode_change" onclick="setMode('strike','change')">Change</button></div>
+      </div>
+      <div class="row" id="strike_same_row"><div class="field"><label id="strike_value_label">Premium amount per option</label><input id="strike_fixed" type="number" value="100" step="any"></div></div>
+      <div class="row" id="strike_change_row" style="display:none">
+        <div class="field"><label>Base</label><input id="strike_start" type="number" value="100" step="any"></div>
+        <div class="field"><label>Max</label><input id="strike_end" type="number" value="200" step="any"></div>
+        <div class="field"><label>Increment</label><input id="strike_step" type="number" value="25" step="any"></div>
+      </div>
+      <div class="row" id="strike_premium_options">
+        <div class="field"><label>Premium match</label><select id="strike_match"><option value="any">Nearest available</option><option value="above_equal">Nearest at or above amount</option><option value="below_equal">Nearest at or below amount</option></select></div>
+        <div class="field"><label>Search strikes</label><select id="strike_side"><option value="both">Both ITM and OTM</option><option value="otm">OTM only</option><option value="itm">ITM only</option></select></div>
+      </div>
+      <div class="hint">Switch an existing ATM strategy to premium, or premium back to ATM. ATM offset 0 = ATM; positive = higher strike; negative = lower strike for both CE and PE. Same applies one value; Change creates a range of copies. Futures are skipped. This changes selection for entry, not an already-open position.</div>
+      <div class="small" style="margin-top:10px">ATM offset 0 = ATM. Premium selects the nearest available option price. Applies to future entries; futures legs are skipped.</div>
+      <div id="strike_source_info" class="small" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="card parameter-section" id="perLegCard" style="display:none">
+    <h2>5. Per-Leg Parameters</h2>
+
+    <div class="dim">
+      <div class="dim-head">
+        <b>Stop Loss</b>
+      </div>
+      <div id="dim-sl" class="dim-body">
+        <div class="row" style="margin-bottom:10px">
+          <div class="field"><label>SL Status</label>
+            <select id="sl_status" onchange="updateSLStatusUI()">
+              <option value="enable" selected>Enable / Set Stop Loss</option>
+              <option value="disable">Disable / No Stop Loss</option>
+            </select>
+          </div>
+          <div class="field"><label>SL Type</label>
+            <select id="sl_type" onchange="updateSLStatusUI();updateSLUnitLabel()">
+              <option>Loading schema…</option>
+            </select>
+          </div>
+          <div class="toggle" style="max-width:200px">
+            <button id="sl_mode_same" class="active" onclick="setMode('sl','same')">Same</button>
+            <button id="sl_mode_change" onclick="setMode('sl','change')">Change</button>
+          </div>
+        </div>
+        <div class="row" id="sl_same_row">
+          <div class="field"><label id="sl_fixed_label">Value (applied to every copy)</label><input type="number" id="sl_fixed" value="30"></div>
+          <div class="field"><label>Unit</label><select id="sl_unit"><option value="false">Absolute / Points</option><option value="true" selected>Percent (%)</option></select></div>
+        </div>
+        <div id="sl_schema_info" class="hint">Loading the installed mtQuant leg schema…</div>
+        <div class="row" id="sl_change_row" style="display:none">
+          <div class="field"><label>Base</label><input type="number" id="sl_start" value="20"></div>
+          <div class="field"><label>Max</label><input type="number" id="sl_end" value="40"></div>
+          <div class="field"><label>Increment</label><input type="number" id="sl_step" value="5"></div>
+          <div class="field"><label>Unit</label><select id="sl_change_unit"><option value="false">Absolute / Points</option><option value="true" selected>Percent (%)</option></select></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dim">
+      <div class="dim-head">
+        <b>Target</b>
+      </div>
+      <div id="dim-target" class="dim-body">
+        <div class="row" style="margin-bottom:10px">
+          <div class="field"><label>Type</label>
+            <select id="target_type" onchange="updateTargetStatusUI()">
+              <option value="none">none</option><option value="premium">premium</option><option value="underlying">underlying</option>
+              <option value="strike">strike</option><option value="absolute_premium">absolute_premium</option><option value="delta">delta</option><option value="theta">theta</option>
+            </select>
+          </div>
+          <div class="toggle" style="max-width:200px">
+            <button id="target_mode_same" class="active" onclick="setMode('target','same')">Same</button>
+            <button id="target_mode_change" onclick="setMode('target','change')">Change</button>
+          </div>
+        </div>
+        <div class="row" id="target_same_row">
+          <div class="field"><label>Value (applied to every copy)</label><input type="number" id="target_fixed" value="30"></div>
+          <div class="field"><label>Unit</label><select id="target_unit"><option value="false">Absolute / Points</option><option value="true" selected>Percent (%)</option></select></div>
+        </div>
+        <div class="row" id="target_change_row" style="display:none">
+          <div class="field"><label>Base</label><input type="number" id="target_start" value="20"></div>
+          <div class="field"><label>Max</label><input type="number" id="target_end" value="40"></div>
+          <div class="field"><label>Increment</label><input type="number" id="target_step" value="5"></div>
+          <div class="field"><label>Unit</label><select id="target_change_unit"><option value="false">Absolute / Points</option><option value="true" selected>Percent (%)</option></select></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dim">
+      <div class="dim-head">
+        <b>Wait &amp; Trade</b>
+      </div>
+      <div id="dim-wt" class="dim-body">
+        <div class="row" style="margin-bottom:10px">
+          <div class="field"><label>Unit</label>
+            <select id="wt_unit"><option value="false">Points</option><option value="true" selected>Percent</option></select>
+          </div>
+          <div class="toggle" style="max-width:200px">
+            <button id="wt_mode_same" class="active" onclick="setMode('wt','same')">Same</button>
+            <button id="wt_mode_change" onclick="setMode('wt','change')">Change</button>
+          </div>
+        </div>
+        <div class="row" id="wt_same_row">
+          <div class="field"><label>Value (applied to every copy)</label><input type="number" id="wt_fixed" value="0"></div>
+        </div>
+        <div class="row" id="wt_change_row" style="display:none">
+          <div class="field"><label>Base</label><input type="number" id="wt_start" value="0"></div>
+          <div class="field"><label>Max</label><input type="number" id="wt_end" value="10"></div>
+          <div class="field"><label>Increment</label><input type="number" id="wt_step" value="1"></div>
+        </div>
+        <div class="hint">Delays leg entry until premium moves by this amount from the signal price. Negative values wait for a favourable move. Change supports both directions: e.g. 0 → -10 with Increment -1. If Unit = Percent, the minimum allowed value is -100%.</div>
+      </div>
+    </div>
+
+    <div class="dim">
+      <div class="dim-head"><b>Combined Wait &amp; Trade</b></div>
+      <div id="dim-cwt" class="dim-body">
+        <div class="row" style="margin-bottom:10px">
+          <div class="field"><label>Unit</label>
+            <select id="cwt_unit"><option value="false">Points</option><option value="true" selected>Percent</option></select>
+          </div>
+          <div class="toggle" style="max-width:200px">
+            <button id="cwt_mode_same" class="active" onclick="setMode('cwt','same')">Same</button>
+            <button id="cwt_mode_change" onclick="setMode('cwt','change')">Change</button>
+          </div>
+        </div>
+        <div class="row" id="cwt_same_row"><div class="field"><label>Value (applied to every copy)</label><input type="number" id="cwt_fixed" value="0"></div></div>
+        <div class="row" id="cwt_change_row" style="display:none">
+          <div class="field"><label>Base</label><input type="number" id="cwt_start" value="0"></div>
+          <div class="field"><label>Max</label><input type="number" id="cwt_end" value="10"></div>
+          <div class="field"><label>Increment</label><input type="number" id="cwt_step" value="1"></div>
+        </div>
+        <div class="hint">Portfolio-wide entry condition based on combined premium of all legs. Not applied when a range breakout is configured. Supports positive and negative values, as with Leg Wait &amp; Trade.</div>
+      </div>
+    </div>
+    <div class="dim">
+      <div class="dim-head"><b>On SL</b></div>
+      <div id="dim-on_sl_action" class="dim-body">
+        <div class="row" style="align-items:end;gap:12px">
+          <div class="field"><label>Status</label><select id="on_sl_action_enabled"><option value="true">Enable</option><option value="false">Disable</option></select></div>
+          
+          <div class="toggle" style="max-width:200px"><button id="on_sl_action_mode_same" class="active" onclick="setMode('on_sl_action','same')">Same</button><button id="on_sl_action_mode_change" onclick="setMode('on_sl_action','change')">Change</button></div>
+          
+        </div>
+        <div class="row" id="on_sl_action_change_row" style="display:none">
+          <div class="field"><label>Base</label><input id="on_sl_action_start" type="number" min="0" step="1" value="0"></div>
+          <div class="field"><label>Max</label><input id="on_sl_action_end" type="number" min="0" step="1" value="3"></div>
+          <div class="field"><label>Increment</label><input id="on_sl_action_step" type="number" min="1" step="1" value="1"></div>
+        </div>
+        <div class="hint">In Change, count 0 disables the selected action; positive counts set its maximum repeats on each leg.</div><div class="action-editor-extra" id="on_sl_action_extra"></div><button type="button" class="secondary" onclick="addActionRow('on_sl_action')">+ Add action</button><div class="hint">Actions run in the listed order. Existing unmatched actions remain unchanged.</div>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="on_sl_action_clear"> Also clear Trail Leg SL when disabled</label>
+      </div>
+    </div>
+    <div class="dim">
+      <div class="dim-head"><b>On TGT</b></div>
+      <div id="dim-on_target_action" class="dim-body">
+        <div class="row" style="align-items:end;gap:12px">
+          <div class="field"><label>Status</label><select id="on_target_action_enabled"><option value="true">Enable</option><option value="false">Disable</option></select></div>
+          
+          <div class="toggle" style="max-width:200px"><button id="on_target_action_mode_same" class="active" onclick="setMode('on_target_action','same')">Same</button><button id="on_target_action_mode_change" onclick="setMode('on_target_action','change')">Change</button></div>
+          
+        </div>
+        <div class="row" id="on_target_action_change_row" style="display:none">
+          <div class="field"><label>Base</label><input id="on_target_action_start" type="number" min="0" step="1" value="0"></div>
+          <div class="field"><label>Max</label><input id="on_target_action_end" type="number" min="0" step="1" value="3"></div>
+          <div class="field"><label>Increment</label><input id="on_target_action_step" type="number" min="1" step="1" value="1"></div>
+        </div>
+        <div class="hint">In Change, count 0 disables the selected action; positive counts set its maximum repeats on each leg.</div><div class="action-editor-extra" id="on_target_action_extra"></div><button type="button" class="secondary" onclick="addActionRow('on_target_action')">+ Add action</button><div class="hint">Actions run in the listed order. Existing unmatched actions remain unchanged.</div>
+        
+      </div>
+    </div>
+  </div>
+
+  <div class="card parameter-section" id="combinedCard" style="display:none">
+    <h2>6. Portfolio-Wide Combined SL / Target / Wait &amp; Trade</h2>
+
+    <div class="dim">
+      <div class="dim-head">
+        <b>Combined Stop Loss</b>
+      </div>
+      <div id="dim-csl" class="dim-body">
+        <div class="row" style="margin-bottom:10px">
+          <div class="field"><label>Type</label>
+            <select id="csl_type" onchange="updateCombinedSLStatusUI()">
+              <option value="none">none</option><option value="combined_loss">combined_loss</option><option value="combined_premium">combined_premium</option>
+              <option value="absolute_combined_premium">absolute_combined_premium</option><option value="underlying_movement">underlying_movement</option><option value="loss_and_underlying_range">loss_and_underlying_range</option><option value="delta">delta</option><option value="theta">theta</option>
+            </select>
+          </div>
+          <div class="toggle" style="max-width:200px">
+            <button id="csl_mode_same" class="active" onclick="setMode('csl','same')">Same</button>
+            <button id="csl_mode_change" onclick="setMode('csl','change')">Change</button>
+          </div>
+        </div>
+        <div class="row" id="csl_same_row">
+          <div class="field"><label>Value (applied to every copy)</label><input type="number" id="csl_fixed" value="1000"></div>
+          <div class="field"><label>Unit</label><select id="csl_unit"><option value="false" selected>Absolute / Points</option><option value="true">Percent (%)</option></select></div>
+        </div>
+        <div class="row" id="csl_change_row" style="display:none">
+          <div class="field"><label>Base</label><input type="number" id="csl_start" value="500"></div>
+          <div class="field"><label>Max</label><input type="number" id="csl_end" value="2000"></div>
+          <div class="field"><label>Increment</label><input type="number" id="csl_step" value="500"></div>
+          <div class="field"><label>Unit</label><select id="csl_change_unit"><option value="false" selected>Absolute / Points</option><option value="true">Percent (%)</option></select></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dim">
+      <div class="dim-head">
+        <b>Combined Target</b>
+      </div>
+      <div id="dim-ctgt" class="dim-body">
+        <div class="row" style="margin-bottom:10px">
+          <div class="field"><label>Type</label>
+            <select id="ctgt_type" onchange="updateCombinedTargetStatusUI()">
+              <option value="none">none</option><option value="combined_profit">combined_profit</option><option value="combined_premium">combined_premium</option>
+              <option value="absolute_combined_premium">absolute_combined_premium</option><option value="combined_multi_tgt">combined_multi_tgt</option><option value="underlying_movement">underlying_movement</option><option value="delta">delta</option><option value="theta">theta</option>
+            </select>
+          </div>
+          <div class="toggle" style="max-width:200px">
+            <button id="ctgt_mode_same" class="active" onclick="setMode('ctgt','same')">Same</button>
+            <button id="ctgt_mode_change" onclick="setMode('ctgt','change')">Change</button>
+          </div>
+        </div>
+        <div class="row" id="ctgt_same_row">
+          <div class="field"><label>Value (applied to every copy)</label><input type="number" id="ctgt_fixed" value="1000"></div>
+          <div class="field"><label>Unit</label><select id="ctgt_unit"><option value="false" selected>Absolute / Points</option><option value="true">Percent (%)</option></select></div>
+        </div>
+        <div class="row" id="ctgt_change_row" style="display:none">
+          <div class="field"><label>Base</label><input type="number" id="ctgt_start" value="500"></div>
+          <div class="field"><label>Max</label><input type="number" id="ctgt_end" value="2000"></div>
+          <div class="field"><label>Increment</label><input type="number" id="ctgt_step" value="500"></div>
+          <div class="field"><label>Unit</label><select id="ctgt_change_unit"><option value="false" selected>Absolute / Points</option><option value="true">Percent (%)</option></select></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card parameter-section" id="straddleCard" style="display:none">
+    <h2>7. Straddle Width</h2>
+    <div class="dim">
+      <div class="dim-head"><b>Straddle Width Multiplier</b></div>
+      <div id="dim-sw" class="dim-body">
+        <div class="row" style="margin-bottom:10px">
+          <div class="field"><label>Mode</label>
+            <div class="toggle" style="max-width:200px">
+              <button id="sw_mode_same" class="active" onclick="setMode('sw','same')">Same</button>
+              <button id="sw_mode_change" onclick="setMode('sw','change')">Change</button>
+            </div>
+          </div>
+          <div class="field"><label>Unit</label>
+            <select id="sw_unit"><option value="false">Multiplier</option><option value="true">Percent (%)</option></select>
+          </div>
+          <div class="hint" style="margin:0;align-self:center">0 = ATM. Positive values select OTM; negative values select ITM.</div>
+        </div>
+        <div class="row" id="sw_same_row">
+          <div class="field"><label>Value (applied to every copy)</label><input type="number" id="sw_fixed" value="0" step="0.1"></div>
+        </div>
+        <div class="row" id="sw_change_row" style="display:none">
+          <div class="field"><label>Base</label><input type="number" id="sw_start" value="0" step="0.1"></div>
+          <div class="field"><label>Max</label><input type="number" id="sw_end" value="3" step="0.1"></div>
+          <div class="field"><label>Increment</label><input type="number" id="sw_step" value="0.1" min="0.000001" step="0.1"></div>
+        </div>
+        <div class="hint">Change defaults: 0 → 3 in +0.1 increments. Increment is always positive for Straddle Width.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>8. Preview &amp; Create</h2>
+    <div id="msgBox"></div>
+    <div class="row" style="margin-bottom:10px">
+      <button class="secondary" onclick="runPreview()">Preview combinations</button>
+      <span id="previewCount" class="small"></span>
+    </div>
+    <div id="previewBox" style="display:none"></div>
+
+    <div class="footerbar">
+      <button class="primary" id="createBtn" onclick="createCopies()">Create Copy</button>
+      <button class="primary" id="applyBtn" onclick="applyChanges()" style="background:var(--accent)">Apply Changes to Selected</button>
+      <button class="secondary" id="loopBtn" onclick="loopApplyChanges()" title="Loop Action" aria-label="Loop Action">↻</button>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:0"><input type="checkbox" id="changeTagsChk" title="Change Tags in Loop" aria-label="Change Tags in Loop" style="width:18px;height:18px;cursor:pointer"> Change Tags in Loop</label>
+      <button class="primary" id="mtquantReportBtn" onclick="pickAndRunMTquantReport()" title="Select an HTML backtest report and run MTquant_Report_v2.py locally">MTQuant Report</button>
+      <button class="danger" id="errorReportBtn" onclick="exportErrorReport()">Error Report</button>
+      <button class="danger" id="cancelBtn" style="display:none" onclick="cancelJob()">Cancel</button>
+      <div style="flex:1"></div>
+      <span id="jobStatus" class="small"></span>
+    </div>
+    <progress id="jobProgress" value="0" max="1" style="display:none;margin-top:8px"></progress>
+  </div>
+
+
+  <div class="card" id="cloneCard" style="display:none">
+    <h2>Clone Underlying</h2>
+    <div class="row">
+      <div class="field"><label>Destination underlying</label><select id="clone_symbol"></select></div>
+      <div class="field"><label>New portfolio suffix</label><input id="clone_suffix" type="text" value="SENSEX"></div>
+      <div class="field"><label>Combined SL / Target / SL Trail</label><select id="clone_operation"><option value="none">Keep values</option><option value="multiply">Multiply</option><option value="divide">Divide</option></select></div>
+      <div class="field"><label>Factor</label><input id="clone_factor" type="number" min="0" step="any" value="2"></div>
+    </div>
+    <div class="small">Uses the selected source portfolios. Lot counts and all leg risk settings are preserved. Only Combined SL, Combined Target and both Combined SL Trail amounts use the factor. Fractional rupee trail results must be corrected before creating.</div>
+    <div class="row" style="margin-top:12px"><button class="secondary" onclick="previewClone()">Preview Clone</button><button class="primary" id="cloneCreateBtn" disabled onclick="createClone()">Create Clones</button><button class="secondary" onclick="document.getElementById('param_chk_clone').checked=false;setParamOn('clone',false)">Close</button></div>
+    <div id="clonePreview" class="small" style="margin-top:12px;white-space:pre-wrap"></div>
+  </div>
+
+  <div class="card" id="resultsCard" style="display:none">
+    <h2>Results</h2>
+    <table>
+      <thead><tr><th>#</th><th>Portfolio ID</th><th>Parameters</th><th>Status</th></tr></thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const API = "http://127.0.0.1:8765";
+function setDashboardTheme(theme){
+  const value=theme==='light'?'light':'dark';
+  document.body.dataset.theme=value;
+  document.querySelectorAll('[data-theme-choice]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.themeChoice===value)));
+  try{localStorage.setItem('mcode-dashboard-theme',value)}catch(_error){}
+}
+try{setDashboardTheme(localStorage.getItem('mcode-dashboard-theme')||'dark')}catch(_error){setDashboardTheme('dark')}
+let originalLegs = null;
+let currentSegment = "EQ";
+let currentJob = null;
+let pollTimer = null;
+let sourceMode = 'search';
+let searchResultIds = [];
+let sourceTagsById = {};
+let selectedSources = new Set();
+let strategyTags = [];
+let tagAssignments = [];
+let tagPortfolioRows = [];
+let timeDefaultsLoadedFromSource = false;
+
+function getTimeControlValue(id){
+  const h=document.getElementById(id+'_h'), m=document.getElementById(id+'_m'), sec=document.getElementById(id+'_s');
+  if(!h || !m || !sec){ const el=document.getElementById(id); return el ? el.value.trim() : ''; }
+  return `${String(h.value||'00').padStart(2,'0')}:${String(m.value||'00').padStart(2,'0')}:${String(sec.value||'00').padStart(2,'0')}`;
+}
+
+function setTimeControlValue(id, value){
+  const hidden=document.getElementById(id);
+  const h=document.getElementById(id+'_h'), m=document.getElementById(id+'_m'), sec=document.getElementById(id+'_s');
+  const raw=String(value ?? '').trim();
+  if(!raw){
+    if(h && m && sec){ h.value=''; m.value=''; sec.value=''; }
+    if(hidden) hidden.value='';
+    return;
+  }
+  let v=normalizeTimeValue(raw);
+  if(!/^\d{2}:\d{2}:\d{2}$/.test(v)) v='00:00:00';
+  const parts=v.split(':');
+  if(h && m && sec){ h.value=parts[0]; m.value=parts[1]; sec.value=parts[2]; }
+  if(hidden) hidden.value=v;
+}
+
+function enforceTimeFormatInput(id){
+  const h=document.getElementById(id+'_h'), m=document.getElementById(id+'_m'), sec=document.getElementById(id+'_s');
+  if(!h || !m || !sec) return;
+  const parts=[h,m,sec];
+  const limits=[23,59,59];
+  parts.forEach((el,idx)=>{
+    el.addEventListener('input', function(){
+      let raw=this.value.replace(/\D/g,'').slice(0,2);
+      this.value=raw;
+      if(raw.length===2){
+        let n=Number(raw);
+        if(n>limits[idx]) this.value='00';
+        else this.value=String(n).padStart(2,'0');
+        const next=parts[idx+1];
+        if(next) { next.focus(); next.select(); }
+      }
+      const hidden=document.getElementById(id);
+      if(hidden) hidden.value=getTimeControlValue(id);
+    });
+    el.addEventListener('blur', function(){
+      let raw=this.value.replace(/\D/g,'').slice(0,2);
+      if(raw==='') raw='00';
+      let n=Number(raw);
+      if(n>limits[idx]) n=0;
+      this.value=String(n).padStart(2,'0');
+      const hidden=document.getElementById(id);
+      if(hidden) hidden.value=getTimeControlValue(id);
+    });
+    el.addEventListener('keydown', function(e){
+      if(e.key==='ArrowRight' && this.selectionStart===this.value.length){
+        const next=parts[idx+1]; if(next){e.preventDefault();next.focus();next.select();}
+      } else if(e.key==='ArrowLeft' && this.selectionStart===0){
+        const prev=parts[idx-1]; if(prev){e.preventDefault();prev.focus();prev.select();}
+      }
+    });
+  });
+}
+
+
+// ---------- source mode ----------
+async function loadTimeDefaultsFromFirstSelected(){
+  const ids = [...selectedSources];
+  if(!ids.length) return;
+  const first = ids[0];
+  try{
+    const r = await fetch(API + "/api/portfolio/" + encodeURIComponent(first));
+    const d = await r.json();
+    if(d.error) return;
+    const start=normalizeTimeValue(d.start_time),end=normalizeTimeValue(d.end_time||d.sqoff_time);
+    let symbol=String(d.exchange_symbol||d.underlying||d.symbol||'').toUpperCase();
+    if(!symbol){
+      try{
+        const rawResponse=await fetch(API+'/api/portfolio_raw/'+encodeURIComponent(first));
+        const raw=await rawResponse.json();
+        const findSymbol=(obj,depth=0)=>{
+          if(depth>8||!obj||typeof obj!=='object')return '';
+          for(const key of ['exchange_symbol','underlying','symbol'])if(typeof obj[key]==='string'&&obj[key].trim())return obj[key].toUpperCase();
+          for(const item of Object.values(obj)){const found=findSymbol(item,depth+1);if(found)return found}
+          return '';
+        };
+        symbol=findSymbol(raw.response||raw);
+      }catch(_error){}
+    }
+    const isMcx=/CRUDE|NATURAL\s*GAS|SILVER|GOLD|MCX/.test(symbol+' '+first) || (!/NIFTY|SENSEX/.test(symbol+' '+first) && ((start && start>='14:00:00') || (end && end>'16:30:00')));
+    setSegment(isMcx?'COM':'EQ');
+    applyTimeDefaults(d, first);
+    const defaultStart=isMcx?'15:45:00':'09:16:00';
+    setTimeControlValue('et_same',defaultStart);
+    setTimeControlValue('et_start',defaultStart);
+  }catch(e){
+    // Keep the segment defaults if the source cannot be read.
+  }
+}
+
+let sourceLoadToken=0;
+async function loadSourceTags(ids,token){
+  const info=document.getElementById('srcSearchInfo');
+  const tags={};
+  const findTag=(value,depth=0)=>{
+    if(depth>10||!value||typeof value!=='object')return '';
+    for(const [key,item] of Object.entries(value))if(key.toLowerCase()==='strategy_tag'&&typeof item==='string')return item.trim();
+    for(const item of Object.values(value)){const found=findTag(item,depth+1);if(found)return found}
+    return '';
+  };
+  try{
+    // The current backend may not yet have the bulk endpoint. The inventory is
+    // already visible, so tag lookup never blocks portfolio selection.
+    const bulk=await fetch(API+'/api/source_portfolios');
+    if(bulk.ok){
+      const data=await bulk.json();
+      if(data.error)throw Error(data.error);
+      Object.assign(tags,data.tags_by_id||{});
+    }else{
+      for(let i=0;i<ids.length;i+=8){
+        const batch=ids.slice(i,i+8);
+        await Promise.all(batch.map(async id=>{
+          try{const r=await fetch(API+'/api/portfolio_raw/'+encodeURIComponent(id));const value=await r.json();if(r.ok&&!value.error)tags[id.toUpperCase()]=findTag(value.response)}catch(_error){}
+        }));
+        if(token!==sourceLoadToken)return;
+        sourceTagsById={...tags};renderSourceTagOptions();
+      }
+    }
+    if(token!==sourceLoadToken)return;
+    sourceTagsById=tags;renderSourceTagOptions();
+    info.textContent=`${ids.length} portfolios found`;
+  }catch(_error){
+    if(token===sourceLoadToken){info.textContent=`${ids.length} portfolios found · tags unavailable`;document.getElementById('srcTagMenu').innerHTML='<span class="small">Tags unavailable</span>'}
+  }
+}
+async function loadAllPortfolios(){
+  const info=document.getElementById('srcSearchInfo'),button=document.getElementById('loadSourcesBtn');
+  const token=++sourceLoadToken;
+  info.textContent='Loading…';button.disabled=true;
+  try{
+    const r=await fetch(API+'/api/search_portfolios?q=');
+    const d=await r.json();
+    if(!r.ok||d.error){info.textContent='⚠ '+(d.error||'Could not load portfolios');return}
+    if(token!==sourceLoadToken)return;
+    searchResultIds=d.ids||[];
+    sourceTagsById={};renderSourceTagOptions();clearSourceTagChoice();closeSourceTagMenu();
+    selectedSources=new Set(searchResultIds);
+    renderSourceCheckList();
+    info.textContent=`${searchResultIds.length} portfolios found`;
+    if(searchResultIds.length)void loadTimeDefaultsFromFirstSelected()
+  }catch(_error){
+    if(token===sourceLoadToken)info.textContent='⚠ Could not reach backend.';
+  }finally{
+    if(token===sourceLoadToken)button.disabled=false;
+  }
+}
+
+// Shared HTML escaping helper used by the Strategy Tag preview/error renderer.
+// Keep this global because tag-management code is executed from multiple UI paths.
+function escapeHtml(value){
+  return String(value == null ? '' : value)
+    .replaceAll('&','&amp;')
+    .replaceAll('<','&lt;')
+    .replaceAll('>','&gt;')
+    .replaceAll('\"','&quot;')
+    .replaceAll("'",'&#39;');
+}
+
+function renderSourceTagOptions(){
+  const select=document.getElementById('srcTagSelect'),menu=document.getElementById('srcTagMenu');
+  const counts=new Map();
+  for(const id of searchResultIds){const tag=sourceTagsById[id.toUpperCase()];if(tag)counts.set(tag,(counts.get(tag)||0)+1)}
+  const entries=[...counts].sort(([a],[b])=>a.localeCompare(b));
+  select.innerHTML='<option value="">Select tag…</option>'+entries.map(([tag,count])=>`<option value="${escapeHtml(tag)}">${escapeHtml(tag)} (${count})</option>`).join('');
+  menu.innerHTML=entries.length?entries.map(([tag,count])=>`<button type="button" data-tag="${escapeHtml(tag)}">${escapeHtml(tag)} (${count})</button>`).join(''):'<span class="small">No strategy tags found</span>';
+  menu.querySelectorAll('[data-tag]').forEach(button=>button.onclick=()=>{selectSourcesByTag(button.dataset.tag);closeSourceTagMenu()});
+}
+function clearSourceTagChoice(){
+  document.getElementById('srcTagSelect').value='';
+  document.getElementById('srcTagTrigger').textContent='Select tag… ▾';
+}
+function closeSourceTagMenu(){
+  document.getElementById('srcTagMenu').hidden=true;
+  document.getElementById('srcTagTrigger').setAttribute('aria-expanded','false');
+}
+let sourceTagPromise=null;
+async function toggleSourceTagMenu(){
+  const menu=document.getElementById('srcTagMenu'),trigger=document.getElementById('srcTagTrigger');
+  if(!menu.hidden){closeSourceTagMenu();return}
+  if(!searchResultIds.length){document.getElementById('srcSearchInfo').textContent='Load portfolios first';return}
+  menu.hidden=false;trigger.setAttribute('aria-expanded','true');
+  if(!Object.keys(sourceTagsById).length){
+    menu.innerHTML='<span class="small">Loading strategy tags…</span>';
+    sourceTagPromise ||= loadSourceTags([...searchResultIds],sourceLoadToken).finally(()=>{sourceTagPromise=null});
+    await sourceTagPromise;
+  }
+}
+document.addEventListener('click',event=>{if(!event.target.closest('.source-tag-field'))closeSourceTagMenu()});
+function selectSourcesByTag(tag){
+  if(!tag)return;
+  selectedSources=new Set(searchResultIds.filter(id=>sourceTagsById[id.toUpperCase()]===tag));
+  document.getElementById('srcTagSelect').value=tag;
+  document.getElementById('srcTagTrigger').textContent=tag+' ▾';
+  renderSourceCheckList();
+  loadTimeDefaultsFromFirstSelected();
+}
+function renderSourceCheckList(){
+  const box = document.getElementById('srcResultsBox');
+  const list = document.getElementById('srcCheckList');
+  if(!searchResultIds.length){
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+  const filter = (document.getElementById('srcFilterTerm').value || '').trim().toLowerCase();
+  const visible = filter ? searchResultIds.filter(id => id.toLowerCase().includes(filter)) : searchResultIds;
+  const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;').replaceAll("'",'&#39;');
+  list.innerHTML = visible.map(id => {
+    const safe = esc(id);
+    return `<label style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;cursor:pointer;">
+      <input type="checkbox" ${selectedSources.has(id) ? 'checked' : ''} onchange="toggleSource(this.dataset.id, this.checked)" data-id="${safe}">
+      ${safe}
+    </label>`;
+  }).join('') || `<span class="small">No portfolios match "${filter}".</span>`;
+  updateSelectedCount();
+}
+
+function toggleSource(id, checked){
+  if(checked) selectedSources.add(id); else selectedSources.delete(id);
+  clearSourceTagChoice();
+  updateSelectedCount();
+  loadTimeDefaultsFromFirstSelected();
+}
+
+function selectAllSources(on){
+  selectedSources = new Set(on ? searchResultIds : []);
+  clearSourceTagChoice();
+  renderSourceCheckList();
+  loadTimeDefaultsFromFirstSelected();
+}
+
+function updateSelectedCount(){
+  document.getElementById('srcSelectedCount').textContent = `${selectedSources.size} selected`;
+
+}
+
+async function openTagManager(){
+  const ids = getSourceIds();
+  if(!ids.length){ showMsg('Select at least one portfolio before changing Strategy Tags.', 'error'); return; }
+  const modal=document.getElementById('tagManagerCard');
+  modal.style.display='block';
+  document.getElementById('tagStatus').textContent='Loading portfolios and Strategy Tags from mtQuant…';
+  document.getElementById('tagSummary').textContent=`${ids.length} portfolio(s) selected. Building a unique tag assignment…`;
+  document.getElementById('tagShortage').style.display='none';
+  document.getElementById('tagPreview').innerHTML='<div class="small" style="padding:16px">Loading…</div>';
+  try{
+    const r=await fetch(API+'/api/strategy_tag_plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({portfolio_ids:ids})});
+    const d=await r.json();
+    if(!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
+    strategyTags=d.available_tags||[];
+    tagPortfolioRows=d.portfolios||[];
+    tagAssignments=d.assignments||[];
+    document.getElementById('tagTopStatus').textContent=`${ids.length} selected`;
+    document.getElementById('tagStatus').textContent=`${d.available_unique_unused_tags} unused unique Strategy Tag(s) available`;
+    document.getElementById('tagSummary').textContent=`${ids.length} portfolio(s) selected · ${d.available_unique_unused_tags} unused unique tag(s) available · ${d.required_tags} required`;
+    renderTagPlan(d);
+  }catch(e){
+    document.getElementById('tagStatus').textContent='⚠ '+e.message;
+    document.getElementById('tagSummary').textContent='Could not prepare the Strategy Tag assignment.';
+    document.getElementById('tagPreview').innerHTML=`<div class="msg error" style="margin:0">${escapeHtml(e.message)}</div>`;
+  }
+}
+
+function closeTagManager(){
+  const modal=document.getElementById('tagManagerCard');
+  if(modal) modal.style.display='none';
+}
+
+function renderTagPlan(d){
+  const shortage=d.shortage||0;
+  const shortageBox=document.getElementById('tagShortage');
+  if(shortage>0){
+    shortageBox.style.display='block';
+    shortageBox.innerHTML=`<div class="msg error" style="margin-bottom:10px"><b>Not enough unused Strategy Tags.</b><br>${d.required_tags} portfolios require ${d.required_tags} different new tags, but only ${d.available_unique_unused_tags} unused unique tags are available.<br><br><b>Please add ${shortage} more Strategy Tag(s) in mtQuant.</b></div>`;
+  }else{
+    shortageBox.style.display='none'; shortageBox.innerHTML='';
+  }
+  const rows=(d.assignments||[]).map((a,i)=>{
+    const status=a.new_tag ? 'Ready' : 'No tag available';
+    return `<tr class="${a.new_tag?'':'tag-row-error'}"><td>${i+1}</td><td>${escapeHtml(a.portfolio_id)}</td><td class="tag-old">${escapeHtml(a.old_tag||'—')}</td><td class="tag-new">${escapeHtml(a.new_tag||'—')}</td><td class="tag-status-cell">${status}</td></tr>`;
+  }).join('');
+  document.getElementById('tagPreview').innerHTML=`<table><thead><tr><th>#</th><th>Portfolio</th><th>Current Strategy Tag</th><th>New Strategy Tag</th><th>Status</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No portfolios selected.</td></tr>'}</tbody></table>`;
+  const btn=document.getElementById('applyTagsBtn');
+  btn.disabled=shortage>0 || !(d.assignments||[]).length;
+}
+
+async function refreshStrategyTags(silent=false){
+  try{
+    const r=await fetch(API+'/api/strategy_tags',{cache:'no-store'}); const d=await r.json();
+    if(d.error) throw new Error(d.error);
+    strategyTags=d.tags||[];
+    if(!silent) document.getElementById('tagStatus').textContent=`${strategyTags.length} Strategy Tag(s) returned by mtQuant`;
+    return strategyTags;
+  }catch(e){
+    if(!silent) document.getElementById('tagStatus').textContent='⚠ '+e.message;
+    return [];
+  }
+}
+
+async function applyStrategyTags(){
+  const ids=getSourceIds();
+  if(!ids.length){showMsg('Select at least one portfolio.', 'error');return;}
+  if(!tagAssignments.length || tagAssignments.some(x=>!x.new_tag)){
+    showMsg('Not enough unique Strategy Tags are available. Add more Strategy Tags in mtQuant and try again.','error'); return;
+  }
+  const unique=new Set(tagAssignments.map(x=>String(x.new_tag).toUpperCase()));
+  if(unique.size!==ids.length){showMsg('Safety check failed: every selected portfolio must receive a different Strategy Tag.','error');return;}
+  if(!confirm(`This will change the Strategy Tag on ${ids.length} existing portfolio(s). Each portfolio will receive a different new tag. Continue?`)) return;
+  const btn=document.getElementById('applyTagsBtn'); btn.disabled=true;
+  document.getElementById('tagApplyStatus').textContent='Starting…';
+  try{
+    const r=await fetch(API+'/api/apply_strategy_tags',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({portfolio_ids:ids,assignments:tagAssignments})});
+    const d=await r.json();
+    if(!r.ok || d.error) throw new Error(d.error||`HTTP ${r.status}`);
+    currentJob=d.job_id;
+    document.getElementById('resultsCard').style.display='block';
+    document.getElementById('resultsBody').innerHTML='';
+    document.getElementById('jobProgress').max=d.total;
+    document.getElementById('tagApplyStatus').textContent=`Applying ${d.total} tag changes…`;
+    setButtonsBusy(true); pollJob();
+  }catch(e){
+    showMsg(e.message,'error'); btn.disabled=false; document.getElementById('tagApplyStatus').textContent='Failed';
+  }
+}
+
+function sameTagNames(){
+  return (strategyTags||[]).map(x=>typeof x==='string'?x:(x?.tag||'')).filter(Boolean);
+}
+
+async function openSameTagManager(){
+  const ids=getSourceIds();
+  if(!ids.length){ showMsg('Select at least one portfolio before setting the same Strategy Tag.', 'error'); return; }
+  const modal=document.getElementById('sameTagManagerCard');
+  modal.style.display='block';
+  document.getElementById('sameTagSummary').textContent=`${ids.length} portfolio(s) selected. One tag will be applied to all of them.`;
+  document.getElementById('sameTagApplyStatus').textContent='Loading Strategy Tags…';
+  await refreshStrategyTags(true);
+  renderSameTagOptions();
+  document.getElementById('sameTagApplyStatus').textContent='';
+}
+
+function closeSameTagManager(){
+  const modal=document.getElementById('sameTagManagerCard');
+  if(modal) modal.style.display='none';
+}
+
+function renderSameTagOptions(){
+  const input=document.getElementById('sameTagExisting');
+  if(!input) return;
+  input.value='';
+  document.getElementById('sameTagExistingOptions').style.display='none';
+}
+
+function filterSameTagOptions(showAll=false){
+  const input=document.getElementById('sameTagExisting');
+  const box=document.getElementById('sameTagExistingOptions');
+  if(!input || !box) return;
+  const q=showAll?'':String(input.value||'').trim().toUpperCase();
+  const names=[...new Set(sameTagNames().map(x=>String(x).trim().toUpperCase()).filter(Boolean))].sort();
+  const matches=names.filter(t=>t.includes(q));
+  box.innerHTML=matches.length
+    ? matches.map(t=>`<div onclick="pickSameTagOption(this)" data-tag="${escapeHtml(t)}" style="padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--border);white-space:nowrap">${escapeHtml(t)}</div>`).join('')
+    : `<div style="padding:8px 10px;color:var(--muted)">${names.length?'No matching tags':'No existing tags returned'}</div>`;
+  box.style.display='block';
+}
+function showAllSameTagOptions(){
+  filterSameTagOptions(true);
+}
+document.getElementById('sameTagNew').addEventListener('focus',()=>document.getElementById('sameTagExistingOptions').style.display='none');
+document.addEventListener('click',event=>{const field=document.getElementById('sameTagExisting')?.parentElement;if(field&&!field.contains(event.target))document.getElementById('sameTagExistingOptions').style.display='none'});
+
+function pickSameTagOption(el){
+  const input=document.getElementById('sameTagExisting');
+  const box=document.getElementById('sameTagExistingOptions');
+  if(input) input.value=el.dataset.tag||'';
+  if(box) box.style.display='none';
+}
+
+async function submitSameTag(tag, mode, allowExisting=false){
+  const ids=getSourceIds();
+  const status=document.getElementById('sameTagApplyStatus');
+  status.textContent='Applying…';
+  try{
+    const r=await fetch(API+'/api/apply_same_strategy_tag',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({portfolio_ids:ids,tag,mode,allow_existing:allowExisting})});
+    const d=await r.json();
+    if(r.status===409 && d.exists){
+      const useIt=confirm(`Strategy Tag "${d.tag}" already exists. Do you want to use this as the same tag for all selected portfolios?`);
+      if(useIt) return submitSameTag(d.tag,'existing',true);
+      status.textContent='Choose a different tag name.';
+      document.getElementById('sameTagNew').focus();
+      return;
+    }
+    if(!r.ok || d.error) throw new Error(d.error||`HTTP ${r.status}`);
+    if(d.tag && !sameTagNames().some(x=>String(x).toUpperCase()===String(d.tag).toUpperCase())) strategyTags.push({tag:d.tag});
+    renderSameTagOptions();
+    currentJob=d.job_id;
+    document.getElementById('resultsCard').style.display='block';
+    document.getElementById('resultsBody').innerHTML='';
+    document.getElementById('jobProgress').max=d.total;
+    status.textContent=`Applying ${d.tag} to ${d.total} portfolio(s)…`;
+    setButtonsBusy(true);
+    closeSameTagManager();
+    pollJob();
+  }catch(e){ status.textContent='⚠ '+e.message; showMsg(e.message,'error'); }
+}
+
+function chooseExistingSameTag(){
+  const tag=document.getElementById('sameTagExisting').value.trim();
+  if(!tag){ showMsg('Choose an existing Strategy Tag.', 'error'); return; }
+  if(!confirm(`Apply Strategy Tag "${tag}" to all ${getSourceIds().length} selected portfolio(s)?`)) return;
+  submitSameTag(tag,'existing',true);
+}
+
+function applyNewSameTag(){
+  const tag=document.getElementById('sameTagNew').value.trim();
+  if(!tag){ showMsg('Enter a new Strategy Tag name.', 'error'); return; }
+  submitSameTag(tag,'new',false);
+}
+
+function getSourceIds(){
+  return [...selectedSources];
+}
+
+// ---------- diagnostics / connectivity ----------
+async function checkConnection(){
+  try{
+    const r = await fetch(API + "/api/status", {cache:'no-store'});
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    document.getElementById('connDot').classList.toggle('ok', !!d.connected);
+    return !!d.connected;
+  }catch(e){
+    document.getElementById('connDot').classList.remove('ok');
+    return false;
+  }
+}
+
+async function checkTools(){
+  try{
+    const r = await fetch(API + "/api/tools_health", {cache:'no-store'});
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+
+    // GREEN = every MCP tool currently used by our code exists in the live
+    // schema. Existing-tool schema changes do not make it red.
+    const healthy = !!d.ok;
+    document.getElementById('toolsDot').classList.toggle('ok', healthy);
+
+    // YELLOW = the live MCP contains tool names that are not in the baseline.
+    // This is deliberately visual only: no popup/message is shown.
+    const nf = d.new_features?.new_tools || [];
+    document.getElementById('toolsNewDot').classList.toggle('show', nf.length > 0);
+    return healthy;
+  }catch(e){
+    document.getElementById('toolsDot').classList.remove('ok');
+    document.getElementById('toolsNewDot').classList.remove('show');
+    return false;
+  }
+}
+
+async function startupDiagnostics(){
+  // Wait for the backend rather than declaring failure during startup race.
+  for(let i=0;i<20;i++){
+    const ok = await checkConnection();
+    if(ok) break;
+    await new Promise(r=>setTimeout(r,500));
+  }
+  await checkTools();
+  // Strategy tags are fetched silently and cached for Change-Tags loop mode.
+  await refreshStrategyTags(true);
+}
+startupDiagnostics();
+setInterval(checkConnection, 8000);
+setInterval(checkTools, 15000);
+
+// ---------- segment toggle ----------
+function setSegment(seg){
+  currentSegment = seg;
+  if(seg === 'EQ'){
+    setTimeControlValue('et_same', "09:16:00");
+    setTimeControlValue('et_same_end', "15:40:00");
+    setTimeControlValue('sqoff_same', "15:40:00");
+    setTimeControlValue('et_start', "09:16:00");
+    setTimeControlValue('et_end', "15:40:00");
+    setTimeControlValue('et_fine_until', "00:00:00");
+    document.getElementById('et_fine_step').value = "1";
+    document.getElementById('et_coarse_step').value = "5";
+    document.getElementById('et_extra').value = "32,42,48";
+  } else {
+    setTimeControlValue('et_same', "15:45:00");
+    setTimeControlValue('et_same_end', "23:15:25");
+    setTimeControlValue('sqoff_same', "23:15:25");
+    setTimeControlValue('et_start', "15:45:00");
+    setTimeControlValue('et_end', "23:15:25");
+    setTimeControlValue('et_fine_until', "00:00:00");
+    document.getElementById('et_fine_step').value = "1";
+    document.getElementById('et_coarse_step').value = "5";
+    document.getElementById('et_extra').value = "32,42,48";
+  }
+  timeDefaultsLoadedFromSource = false;
+}
+
+// ---------- parameters-to-modify dropdown ----------
+const PARAM_LABELS = { clone: 'Clone Underlying',
+  et: 'Entry Time', strike: 'Strike Selection', sw: 'Straddle Width', sl: 'Stop Loss', target: 'Target',
+  cst:'Combined SL Trail', trail: 'Trail Leg SL', wt: 'Wait & Trade', on_sl_action: 'On SL', on_target_action: 'On TGT', csl: 'Combined Stop Loss', ctgt: 'Combined Target', cwt: 'Combined Wait & Trade', sqoff: 'Square-off Time'
+};
+const paramsOn = { clone:false, cst:false, et:false, strike:false, sw:false, sl:false, target:false, trail:false, wt:false, on_sl_action:false, on_target_action:false, csl:false, ctgt:false, cwt:false, sqoff:false };
+
+let paramDropdownCloseTimer=null;
+function cancelParamDropdownClose(){
+  if(paramDropdownCloseTimer){clearTimeout(paramDropdownCloseTimer);paramDropdownCloseTimer=null}
+}
+function scheduleParamDropdownClose(){
+  cancelParamDropdownClose();
+  paramDropdownCloseTimer=setTimeout(()=>{
+    const wrap=document.getElementById('paramDropdownWrap');
+    if(wrap&&!wrap.matches(':hover')&&!wrap.contains(document.activeElement))closeParamDropdown();
+  },180);
+}
+function openParamDropdown(){
+  cancelParamDropdownClose();
+  closeTagManager();
+  closeSameTagManager();
+  const panel=document.getElementById('paramDropdownPanel');
+  panel.style.display='grid';
+  document.getElementById('paramDropdownBtn').setAttribute('aria-expanded','true');
+}
+function closeParamDropdown(){
+  cancelParamDropdownClose();
+  const panel=document.getElementById('paramDropdownPanel');
+  panel.style.display='none';
+  document.getElementById('paramDropdownBtn').setAttribute('aria-expanded','false');
+}
+document.addEventListener('click',function(e){
+  const wrap=document.getElementById('paramDropdownWrap');
+  if(wrap&&!wrap.contains(e.target))closeParamDropdown();
+});
+
+function setParamOn(key, checked){
+  paramsOn[key] = checked;
+  const dimEl = document.getElementById('dim-' + key);
+  if(dimEl) dimEl.classList.toggle('show', checked);
+  if(key === 'clone'){
+    document.getElementById('cloneCard').style.display=checked?'block':'none';
+    if(checked) openClone();
+  } else if(checked){ setMode(key, 'same'); }
+  renderParamDropdownLabel();
+  updateParameterSections();
+}
+
+function arrangeParameterSections(){
+  const perLeg=document.getElementById('perLegCard');
+  if(perLeg && !document.getElementById('perLegLateCard')){
+    const late=document.createElement('div');
+    late.className='card parameter-section';
+    late.id='perLegLateCard';
+    late.style.display='none';
+    const wt=document.getElementById('dim-wt')?.closest('.dim');
+    const cwt=document.getElementById('dim-cwt')?.closest('.dim');
+    const onSl=document.getElementById('dim-on_sl_action')?.closest('.dim');
+    const onTgt=document.getElementById('dim-on_target_action')?.closest('.dim');
+    if(wt) late.appendChild(wt);
+    if(cwt) late.appendChild(cwt);
+    if(onSl) late.appendChild(onSl);
+    if(onTgt) late.appendChild(onTgt);
+    perLeg.after(late);
+  }
+  const preview=[...document.querySelectorAll('.card')].find(card => card.querySelector('h2')?.textContent.includes('Preview & Create'));
+  if(!preview) return;
+  ['timeCard','strikeCard','straddleCard','perLegCard','trailCard','combinedTrailCard','perLegLateCard','combinedCard','sqoffCard','cloneCard'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) preview.parentNode.insertBefore(el, preview);
+  });
+}
+
+function updateParameterSections(){
+  const any = key => !!paramsOn[key];
+  const time = any('et');
+  const sqoff = any('sqoff');
+  const perLegEarly = any('sl') || any('target');
+  const perLegLate = any('wt') || any('cwt') || any('on_sl_action') || any('on_target_action');
+  const combined = any('csl') || any('ctgt');
+  const sw = any('sw');
+  const map={cloneCard:any('clone'),timeCard:time,sqoffCard:sqoff,perLegCard:perLegEarly,perLegLateCard:perLegLate,combinedCard:combined,straddleCard:sw,strikeCard:any('strike'),trailCard:any('trail'),combinedTrailCard:any('cst')};
+  Object.entries(map).forEach(([id,show])=>{const el=document.getElementById(id);if(el) el.style.display=show?'block':'none';});
+}
+
+function renderParamDropdownLabel(){
+  const chosen = Object.keys(paramsOn).filter(k => paramsOn[k]);
+  document.getElementById('paramDropdownLabel').textContent = chosen.length
+    ? chosen.map(k => PARAM_LABELS[k]).join(', ')
+    : 'Select parameters…';
+}
+
+function getSelectedParamKeys(){
+  return Object.keys(paramsOn).filter(k => paramsOn[k] && k !== 'clone');
+}
+
+function requireAtLeastOneParam(){
+  if(!getSelectedParamKeys().length){
+    showMsg('Please select at least one parameter to modify from the "Parameters to Modify" dropdown above.', 'error');
+    return false;
+  }
+  return true;
+}
+
+const ACTION_NAMES={
+  leg:['sq_off','execute','duplicate_and_execute','re_execute','re_entry','keep_running','sqoff_linked','pyramiding','re_execute_at_opposite_ltp','re_execute_after_fill_sq_off'],
+  current_portfolio:['sq_off','re_execute','re_execute_on_complete','re_execute_at_entry_price'],
+  other_portfolio:['sq_off','execute','re_execute','execute_on_complete','start']
+};
+const REPEAT_ACTIONS=new Set(['re_entry','re_execute','re_execute_after_fill_sq_off','pyramiding','re_execute_at_opposite_ltp']);
+const QUANTITY_ACTIONS=new Set(['re_entry','re_execute','re_execute_after_fill_sq_off','pyramiding','re_execute_at_opposite_ltp']);
+function actionNameOptions(scope,selected){return ACTION_NAMES[scope].map(a=>`<option value="${a}" ${a===selected?'selected':''}>${a.replaceAll('_',' ')}</option>`).join('')}
+function updateActionRow(row){
+  const scope=row.querySelector('.act-scope').value,action=row.querySelector('.act-name');
+  if(!ACTION_NAMES[scope].includes(action.value))action.innerHTML=actionNameOptions(scope,ACTION_NAMES[scope][0]);
+  else action.innerHTML=actionNameOptions(scope,action.value);
+  const name=action.value;
+  row.querySelector('.act-leg').hidden=!(scope==='leg'&&['sq_off','execute','duplicate_and_execute'].includes(name));
+  row.querySelector('.act-other').hidden=scope!=='other_portfolio';
+  row.querySelector('.act-count').hidden=!REPEAT_ACTIONS.has(name);
+  row.querySelector('.act-qty').hidden=!(scope==='leg'&&QUANTITY_ACTIONS.has(name));
+  row.querySelector('.act-opposite').hidden=!(scope==='leg'&&['re_entry','re_execute','re_execute_after_fill_sq_off'].includes(name));
+  row.querySelector('.act-risk').hidden=!(scope==='leg'&&['re_execute','re_execute_after_fill_sq_off'].includes(name));
+}
+function addActionRow(key,first=false){
+  const host=document.getElementById(key+'_extra'),row=document.createElement('div');row.className='action-row';row.dataset.actionRow=key;
+  row.innerHTML=`<label>Target<select class="act-scope"><option value="leg">Leg</option><option value="current_portfolio">Current portfolio</option><option value="other_portfolio">Other portfolio</option></select></label>
+    <label>Action<select class="act-name"></select></label>
+    <label class="act-leg">Leg #<input type="number" min="1" max="24" step="1"></label>
+    <label class="act-other">Other portfolio ID<input type="text"></label>
+    <label class="act-count">Max count<input type="number" min="1" step="1" placeholder="Unlimited"></label>
+    <label class="act-qty">Quantity<input type="number" min="0.01" step="any" placeholder="Original"></label>
+    <label class="act-qty">Unit<select class="act-qty-unit"><option value="false">Lots</option><option value="true">% original</option></select></label>
+    <label>Delay (sec)<input class="act-delay" type="number" min="0" step="1" value="0"></label>
+    <label class="act-opposite"><input type="checkbox"> Opposite position</label>
+    <label class="act-risk">Strike steps<input type="number" step="1" placeholder="0"></label>
+    ${first?'':'<button type="button" class="act-remove">Remove</button>'}`;
+  host.appendChild(row);row.querySelector('.act-name').innerHTML=actionNameOptions('leg','re_entry');if(first)row.querySelector('.act-count input').value='1';
+  row.querySelector('.act-scope').onchange=()=>updateActionRow(row);
+  row.querySelector('.act-name').onchange=()=>updateActionRow(row);
+  row.querySelector('.act-remove')?.addEventListener('click',()=>row.remove());
+  updateActionRow(row);return row;
+}
+function readOneAction(row){
+  const scope=row.querySelector('.act-scope').value,action=row.querySelector('.act-name').value,entry={scope,action};
+  if(scope==='leg'&&['sq_off','execute','duplicate_and_execute'].includes(action)){
+    const n=Number(row.querySelector('.act-leg input').value);if(!Number.isInteger(n)||n<1||n>24)throw new Error('Target leg serial must be 1–24.');entry.leg_id=n;
+  }
+  if(scope==='other_portfolio'){
+    const id=row.querySelector('.act-other input').value.trim();if(!id)throw new Error('Other portfolio ID is required.');entry.other_portfolio_id=id;
+  }
+  if(REPEAT_ACTIONS.has(action)){
+    const raw=row.querySelector('.act-count input').value.trim();if(raw){const n=Number(raw);if(!Number.isInteger(n)||n<1)throw new Error('Max count must be a positive integer.');entry.max_count=n}
+  }
+  if(scope==='leg'&&QUANTITY_ACTIONS.has(action)){
+    const raw=row.querySelector('.act-qty input').value.trim();if(raw){const n=Number(raw);if(!(n>0))throw new Error('Quantity must be positive.');entry.quantity={value:n,is_percent:row.querySelector('.act-qty-unit').value==='true'}}
+  }
+  const delay=Number(row.querySelector('.act-delay').value);if(!Number.isInteger(delay)||delay<0)throw new Error('Delay must be a non-negative integer.');if(delay)entry.delay_seconds=delay;
+  if(scope==='leg'&&['re_entry','re_execute','re_execute_after_fill_sq_off'].includes(action)&&row.querySelector('.act-opposite input').checked)entry.opposite_position=true;
+  if(scope==='leg'&&['re_execute','re_execute_after_fill_sq_off'].includes(action)){
+    const raw=row.querySelector('.act-risk input').value.trim();if(raw){const n=Number(raw);if(!Number.isInteger(n))throw new Error('Strike steps must be a whole number.');entry.risk_on=n}
+  }
+  return entry;
+}
+function readActionEditor(key){
+  const enabled=document.getElementById(key+'_enabled').value==='true';
+  const change=dimModes[key]==='change';
+  const clear_sl_trail=key==='on_sl_action' && document.getElementById(key+'_clear').checked;
+  const actions=[...document.querySelectorAll(`#${key}_extra .action-row`)].map(readOneAction);
+  if(!actions.length)throw new Error('Add at least one On SL / On Target action.');
+  if(!change){
+    return {enabled,actions,clear_sl_trail:clear_sl_trail&&!enabled};
+  }
+  if(actions.length!==1||actions[0].scope!=='leg'||!['re_entry','re_execute'].includes(actions[0].action))throw new Error('Change Count supports one leg Re-entry or Re-execute action.');
+  const start=Number(document.getElementById(key+'_start').value),end=Number(document.getElementById(key+'_end').value),step=Number(document.getElementById(key+'_step').value);
+  if(![start,end,step].every(Number.isInteger)||start<0||end<start||step<1)throw new Error('Action Count needs integer Base ≥ 0, Max ≥ Base, and Increment ≥ 1.');
+  if(Math.floor((end-start)/step)+1>200)throw new Error('Action Count range is too large.');
+  delete actions[0].max_count;
+  return {enabled,actions,counts:{start,end,step},clear_sl_trail};
+}
+for(const key of ['on_sl_action','on_target_action'])addActionRow(key,true);
+
+// ---------- same/change mode toggles ----------
+const dimModes = { cst:'same', et:'same', sqoff:'same', sl:'same', target:'same', wt:'same', on_sl_action:'same', on_target_action:'same', csl:'same', ctgt:'same', cwt:'same', sw:'same', strike:'same', trail:'same' };
+function setMode(key, mode){
+  dimModes[key] = mode;
+  // Time is one combined UI: Start + End + Square-off share one Same/Change mode.
+  const same = document.getElementById(key+'_mode_same');
+  const change = document.getElementById(key+'_mode_change');
+  if(same) same.classList.toggle('active', mode==='same');
+  if(change) change.classList.toggle('active', mode==='change');
+  const sameRow = document.getElementById(key+'_same_row');
+  const changeRow = document.getElementById(key+'_change_row');
+  if(sameRow) sameRow.style.display = mode==='same' ? 'flex' : 'none';
+  if(changeRow) { changeRow.style.setProperty('display', mode==='change' ? 'flex' : 'none', 'important'); }
+  if(key === 'et'){
+    const grid = document.getElementById('et_grid_options');
+    const preview = document.getElementById('et_preview');
+    if(grid) grid.style.setProperty('display', mode==='change' ? 'flex' : 'none', 'important');
+    if(mode === 'same'){
+      if(document.getElementById('et_count')) document.getElementById('et_count').textContent = '';
+      if(preview) preview.textContent = '';
+    }
+  }
+}
+
+function setFieldDisabled(ids, disabled){
+  ids.forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.disabled=disabled;
+    const field=el.closest('.field');
+    if(field) field.classList.toggle('disabled-field', disabled);
+  });
+}
+
+function updateTargetStatusUI(){
+  const none = document.getElementById('target_type')?.value === 'none';
+  setFieldDisabled(['target_fixed','target_unit','target_start','target_end','target_step','target_change_unit'], none);
+}
+function updateCombinedSLStatusUI(){
+  const none = document.getElementById('csl_type')?.value === 'none';
+  setFieldDisabled(['csl_fixed','csl_unit','csl_start','csl_end','csl_step','csl_change_unit'], none);
+}
+function updateCombinedTargetStatusUI(){
+  const none = document.getElementById('ctgt_type')?.value === 'none';
+  setFieldDisabled(['ctgt_fixed','ctgt_unit','ctgt_start','ctgt_end','ctgt_step','ctgt_change_unit'], none);
+}
+
+function updateStraddleWidthUI(){
+  const unit = document.getElementById('sw_unit');
+  const end = document.getElementById('sw_end');
+  const step = document.getElementById('sw_step');
+  if(step) step.min = '0.000001';
+}
+
+// ---------- live mtQuant config schema ----------
+let legSchema = null;
+
+async function loadLegSchema(){
+  const info = document.getElementById('sl_schema_info');
+  try{
+    const r = await fetch(API + '/api/config_fields?section=leg&nameContains=sl&limit=100');
+    const d = await r.json();
+    if(d.error) throw new Error(d.error);
+    const fields = Array.isArray(d.fields) ? d.fields : [];
+    legSchema = fields;
+    const typeField = fields.find(f => f && f.name === 'sl_type');
+    const select = document.getElementById('sl_type');
+    select.innerHTML = '';
+    const rawValues = typeField && Array.isArray(typeField.values) ? typeField.values.filter(v => v != null) : [];
+    const values = rawValues;
+    for(const value of values){ const opt=document.createElement('option'); opt.value=String(value); opt.textContent=String(value); select.appendChild(opt); }
+    if(!values.length){ select.innerHTML='<option value="premium">premium</option>'; }
+    const preferred = values.find(v => String(v).toLowerCase() === 'premium') || values.find(v => String(v).toLowerCase() !== 'none') || values[0] || 'premium';
+    select.value = String(preferred);
+    info.textContent = '✓ mtQuant schema: choose Enable / Set Stop Loss to explicitly turn SL on. Unit = Percent uses {value, is_percent:true}.';
+    updateSLStatusUI();
+    updateSLUnitLabel();
+  }catch(e){
+    document.getElementById('sl_type').innerHTML = '<option value="premium">premium</option>';
+    document.getElementById('sl_type').value = 'premium';
+    info.textContent = '⚠ Schema read failed; defaulting SL Type to premium. Percent wire format is {value, is_percent} per the supplied MCP snapshot: ' + e.message;
+    updateSLStatusUI();
+  }
+}
+
+function updateSLStatusUI(){
+  const statusEnabled = document.getElementById('sl_status')?.value !== 'disable';
+  const type = document.getElementById('sl_type');
+  if(!statusEnabled && type && String(type.value).toLowerCase() !== 'none') type.value = 'none';
+  const none = !statusEnabled || String(type?.value || '').toLowerCase() === 'none';
+  if(type) type.disabled = !statusEnabled;
+  setFieldDisabled(['sl_fixed','sl_unit','sl_start','sl_end','sl_step','sl_change_unit'], none);
+}
+
+function updateSLUnitLabel(){
+  const label = document.getElementById('sl_fixed_label');
+  const pct = document.getElementById('sl_unit')?.value === 'true';
+  if(label) label.textContent = pct ? 'Value (%) — applied to every copy' : 'Value (absolute / points) — applied to every copy';
+}
+
+function syncUnitPair(baseId, changeId, sourceId){
+  const src=document.getElementById(sourceId);
+  const otherId = sourceId===baseId ? changeId : baseId;
+  const other=document.getElementById(otherId);
+  if(src && other) other.value=src.value;
+}
+
+document.addEventListener('change', function(e){
+  if(!e.target) return;
+  if(e.target.id==='sl_unit' || e.target.id==='sl_change_unit'){ updateSLUnitLabel(); syncUnitPair('sl_unit','sl_change_unit',e.target.id); }
+  if(e.target.id==='target_unit' || e.target.id==='target_change_unit') syncUnitPair('target_unit','target_change_unit',e.target.id);
+  if(e.target.id==='csl_unit' || e.target.id==='csl_change_unit') syncUnitPair('csl_unit','csl_change_unit',e.target.id);
+  if(e.target.id==='ctgt_unit' || e.target.id==='ctgt_change_unit') syncUnitPair('ctgt_unit','ctgt_change_unit',e.target.id);
+  if(e.target.id==='sl_status' || e.target.id==='sl_type') updateSLStatusUI();
+  if(e.target.id==='target_type') updateTargetStatusUI();
+  if(e.target.id==='csl_type') updateCombinedSLStatusUI();
+  if(e.target.id==='ctgt_type') updateCombinedTargetStatusUI();
+  if(e.target.id==='sw_unit') updateStraddleWidthUI();
+});
+updateStraddleWidthUI();
+syncUnitPair('sl_unit','sl_change_unit','sl_unit');
+syncUnitPair('target_unit','target_change_unit','target_unit');
+syncUnitPair('csl_unit','csl_change_unit','csl_unit');
+syncUnitPair('ctgt_unit','ctgt_change_unit','ctgt_unit');
+
+// ---------- source-derived time defaults ----------
+function normalizeTimeValue(value){
+  let v = String(value ?? '').trim();
+  if(/^\d{6}$/.test(v)) v = v.slice(0,2)+':'+v.slice(2,4)+':'+v.slice(4,6);
+  if(/^\d{4}$/.test(v)) v = v.slice(0,2)+':'+v.slice(2,4)+':00';
+  return v;
+}
+
+function applyTimeDefaults(d, sourceId){
+  const start = normalizeTimeValue(d.start_time);
+  const end = normalizeTimeValue(d.end_time || d.sqoff_time);
+  const sq = normalizeTimeValue(d.sqoff_time);
+  if(start){
+    setTimeControlValue('et_same', start);
+    setTimeControlValue('et_start', start);
+  }
+  if(end){
+    setTimeControlValue('et_same_end', end);
+    setTimeControlValue('et_end', end);
+  }
+  if(sq){
+    setTimeControlValue('sqoff_same', sq);
+    setTimeControlValue('sqoff_start', sq);
+    setTimeControlValue('sqoff_end', sq);
+    setTimeControlValue('sqoff_param_same', sq);
+    setTimeControlValue('sqoff_param_end', subtractMinutesFromTime(sq, 5));
+    setTimeControlValue('sqoff_param_start', sq);
+    setTimeControlValue('sqoff_param_max', sq);
+    const sqoffStep = document.getElementById('sqoff_param_step');
+    if(sqoffStep) sqoffStep.value = '5';
+  }
+  timeDefaultsLoadedFromSource = !!(start || end || sq);
+  const hint = document.getElementById('time_source_hint');
+  if(hint) hint.textContent = `Time defaults loaded from ${sourceId}: ${start || '?'} → ${end || '?'}, Square-off ${sq || '?'}`;
+}
+
+// ---------- load portfolio ----------
+// ---------- entry time grid ----------
+function parseTimeSeconds(value, label){
+  const s = String(value || '').trim();
+  const m = /^(\d{2}):(\d{2}):(\d{2})$/.exec(s);
+  if(!m) throw new Error(`${label} must be in HH:MM:SS format (example 09:16:00).`);
+  const h=Number(m[1]), mi=Number(m[2]), sec=Number(m[3]);
+  if(h>23 || mi>59 || sec>59) throw new Error(`${label} must be a valid 24-hour time in HH:MM:SS format.`);
+  return h*3600 + mi*60 + sec;
+}
+
+function validateTimeField(id, label){
+  const el=document.getElementById(id);
+  if(!el) return;
+  parseTimeSeconds(getTimeControlValue(id), label);
+}
+
+function currentTimeGridConfig(){
+  const extra = document.getElementById('et_extra').value.trim();
+  return {
+    start: getTimeControlValue('et_start'),
+    end: getTimeControlValue('et_end'),
+    fine_until: getTimeControlValue('et_fine_until') || null,
+    fine_step: parseFloat(document.getElementById('et_fine_step').value) || 1,
+    coarse_step: parseFloat(document.getElementById('et_coarse_step').value) || 5,
+    extra: extra ? extra.split(',').map(s=>parseInt(s.trim())).filter(n=>!isNaN(n)) : []
+  };
+}
+
+function generateTimeGrid(cfg){
+  const start = parseTimeSeconds(cfg.start, 'Start Time');
+  const end = parseTimeSeconds(cfg.end, 'End Time');
+  if(end < start) throw new Error('End Time must be at or after Start Time.');
+  const fineUntil = (cfg.fine_until && cfg.fine_until !== '00:00:00') ? parseTimeSeconds(cfg.fine_until, 'Fine window until') : null;
+  const fineStep = Number(cfg.fine_step) || 1;
+  const coarseStep = Number(cfg.coarse_step) || 5;
+  if(fineStep <= 0 || coarseStep <= 0) throw new Error('Time increments must be greater than zero.');
+
+  const out = new Set();
+  const add = sec => { if(sec >= start && sec <= end) out.add(sec); };
+  if(fineUntil != null && fineUntil >= start){
+    for(let sec=start; sec<=Math.min(end,fineUntil); sec += fineStep*60) add(sec);
+    const afterFine = Math.min(end, fineUntil);
+    for(let sec=afterFine + coarseStep*60; sec<=end; sec += coarseStep*60) add(sec);
+  } else {
+    for(let sec=start; sec<=end; sec += coarseStep*60) add(sec);
+  }
+  (cfg.extra || []).forEach(minute => {
+    if(Number.isFinite(minute) && minute>=0 && minute<=59){
+      const firstHour = Math.floor(start/3600);
+      const lastHour = Math.floor(end/3600);
+      for(let h=firstHour; h<=lastHour; h++) add(h*3600 + minute*60);
+    }
+  });
+  add(start); add(end);
+  return [...out].sort((a,b)=>a-b).map(secondsToTime);
+}
+
+function secondsToTime(sec){
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
+  return [h,m,s].map((x,i)=>String(x).padStart(2,'0')).join(':');
+}
+
+function validateAllTimeInputs(){
+  if(paramsOn.et){
+    if(dimModes.et === 'same'){
+      validateTimeField('et_same','Start Time');
+      validateTimeField('et_same_end','End Time');
+      validateTimeField('sqoff_same','Square-off Time');
+    } else {
+      validateTimeField('et_start','Start Time Base');
+      validateTimeField('et_end','Start Time Max');
+      validateTimeField('et_fine_until','Fine window until');
+      validateTimeField('sqoff_same','Square-off Time');
+    }
+  }
+}
+
+function previewTimes(){
+  try{
+    const cfg = currentTimeGridConfig();
+    const times = generateTimeGrid(cfg);
+    document.getElementById('et_count').textContent = `${times.length} entry times`;
+    document.getElementById('et_preview').textContent = times.slice(0,40).join('  ') + (times.length>40 ? `  …(+${times.length-40} more)` : '');
+  }catch(e){
+    document.getElementById('et_count').textContent = "⚠ " + e.message;
+    document.getElementById('et_preview').textContent = "";
+  }
+}
+
+function updateStrikeUI(){
+  const premium = document.getElementById('strike_type').value === 'premium';
+  document.getElementById('strike_value_label').textContent = premium ? 'Premium amount per option' : 'ATM offset (0 = ATM)';
+  document.getElementById('strike_premium_options').style.display = premium ? 'flex' : 'none';
+  for(const [id,value] of Object.entries(premium ? {strike_fixed:100,strike_start:100,strike_end:200,strike_step:25} : {strike_fixed:0,strike_start:0,strike_end:2,strike_step:1})) document.getElementById(id).value=value;
+}
+
+// ---------- build config for backend ----------
+function buildConfig(){
+  const cfg = {};
+  if(paramsOn.trail){
+    let numbers = null;
+    if(document.getElementById('trail_scope').value === 'specific'){
+      const raw = document.getElementById('trail_legs').value.trim();
+      if(!/^[1-9]\d*(\s*,\s*[1-9]\d*)*$/.test(raw)) throw new Error('Enter leg numbers separated by commas, e.g. 1, 3.');
+      numbers = [...new Set(raw.split(',').map(Number))];
+      if(numbers.some(n => !Number.isSafeInteger(n))) throw new Error('Enter valid whole-number leg serials.');
+    }
+    const isPercent = document.getElementById('trail_unit').value === 'true';
+    if(dimModes.trail === 'same'){
+      const every = Number(document.getElementById('trail_every').value);
+      const by = Number(document.getElementById('trail_by').value);
+      if(!Number.isFinite(every) || !Number.isFinite(by) || every <= 0 || by <= 0) throw new Error('Trail Leg SL: enter positive values for both For Every Increase in Profit By and Trail SL By.');
+      cfg.trail_leg_sl = {mode:'same',trail_every:{value:every,is_percent:isPercent},trail_by:{value:by,is_percent:isPercent},leg_numbers:numbers};
+    } else {
+      const profitStart = Number(document.getElementById('trail_profit_start').value);
+      const profitEnd = Number(document.getElementById('trail_profit_end').value);
+      const profitStep = Number(document.getElementById('trail_profit_step').value);
+      const basePct = Number(document.getElementById('trail_base_pct').value);
+      const maxPct = Number(document.getElementById('trail_max_pct').value);
+      const trailStep = Number(document.getElementById('trail_step').value);
+      const vals=[profitStart,profitEnd,profitStep,basePct,maxPct,trailStep];
+      if(vals.some(v=>!Number.isFinite(v)) || profitStart<=0 || profitEnd<profitStart || profitStep<=0 || basePct<=0 || maxPct<basePct || trailStep<=0) throw new Error('Trail Leg SL Change: use positive values, Profit Max >= Base, and Trail Max % >= Trail Base %.');
+      if((profitEnd-profitStart)/profitStep > 999) throw new Error('Trail Leg SL Change: Profit Increase range is too large (maximum 1000 values).');
+      cfg.trail_leg_sl = {mode:'change',is_percent:isPercent,profit_start:profitStart,profit_end:profitEnd,profit_step:profitStep,trail_base_pct:basePct,trail_max_pct:maxPct,trail_step:trailStep,leg_numbers:numbers};
+    }
+  }
+  if(paramsOn.strike){
+    const mode = document.getElementById('strike_type').value;
+    if(dimModes.strike !== 'same'){
+      const start = Number(document.getElementById('strike_start').value), end = Number(document.getElementById('strike_end').value), step = Number(document.getElementById('strike_step').value);
+      if(!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(step) || step <= 0 || end < start || (end-start)/step > 999) throw new Error('Strike range needs a positive increment, Max at or above Base, and at most 1000 values.');
+    }
+    const values = dimModes.strike === 'same' ? [Number(document.getElementById('strike_fixed').value)] : rangeValues(Number(document.getElementById('strike_start').value), Number(document.getElementById('strike_end').value), Number(document.getElementById('strike_step').value));
+    const inputs = dimModes.strike === 'same' ? ['strike_fixed'] : ['strike_start','strike_end','strike_step'];
+    if(inputs.some(id => !document.getElementById(id).value.trim()) || !values.length || values.length > 1000 || values.some(v => !Number.isFinite(v) || (mode === 'premium' ? v <= 0 : !Number.isInteger(v)))) throw new Error('Enter positive premiums or whole-number ATM offsets (0 = ATM), with at most 1000 values.');
+    cfg.strike_selection = {mode, values, option_type: document.getElementById('strike_scope').value, match_condition: document.getElementById('strike_match').value, depth_side: document.getElementById('strike_side').value};
+  }
+
+  if(paramsOn.et){
+    if(dimModes.et === 'same'){
+      cfg.entry_times = [normalizeTimeValue(getTimeControlValue('et_same'))];
+      cfg.sqoff_times = [normalizeTimeValue(getTimeControlValue('sqoff_same'))];
+    } else {
+      cfg.entry_times = generateTimeGrid(currentTimeGridConfig());
+      // In Change mode only Entry Time is varied. Square-off remains the selected Same value.
+      cfg.sqoff_times = [normalizeTimeValue(getTimeControlValue('sqoff_same'))];
+    }
+  }
+
+  if(paramsOn.sqoff){
+    if(dimModes.sqoff === 'same'){
+      validateTimeField('sqoff_param_same','SQOFF Time');
+      validateTimeField('sqoff_param_end','End Time');
+      const sq=normalizeTimeValue(getTimeControlValue('sqoff_param_same'));
+      const end=normalizeTimeValue(getTimeControlValue('sqoff_param_end'));
+      cfg.sqoff_variants = [{sqoff_time:sq,end_time:end}];
+    } else {
+      validateTimeField('sqoff_param_start','SQOFF Start');
+      validateTimeField('sqoff_param_max','SQOFF Max');
+      const stepMinutes = Number(document.getElementById('sqoff_param_step').value);
+      const sqoffs = generateSqoffRange(
+        normalizeTimeValue(getTimeControlValue('sqoff_param_start')),
+        normalizeTimeValue(getTimeControlValue('sqoff_param_max')),
+        stepMinutes
+      );
+      cfg.sqoff_variants = sqoffs.map(sq=>({sqoff_time:sq,end_time:subtractMinutesFromTime(sq,5)}));
+    }
+  }
+
+  if(paramsOn.sl){
+    const enabled = document.getElementById('sl_status').value !== 'disable';
+    const slUnit = dimModes.sl === 'same' ? document.getElementById('sl_unit').value : document.getElementById('sl_change_unit').value;
+    const values = dimModes.sl === 'same' ? [parseFloat(document.getElementById('sl_fixed').value)] : rangeValues(parseFloat(document.getElementById('sl_start').value), parseFloat(document.getElementById('sl_end').value), parseFloat(document.getElementById('sl_step').value)||1);
+    cfg.sl = { type: enabled ? document.getElementById('sl_type').value : 'none', values, is_percent: enabled ? slUnit === 'true' : false };
+  }
+  if(paramsOn.target){
+    const targetUnit = dimModes.target === 'same' ? document.getElementById('target_unit').value : document.getElementById('target_change_unit').value;
+    const values = dimModes.target === 'same' ? [parseFloat(document.getElementById('target_fixed').value)] : rangeValues(parseFloat(document.getElementById('target_start').value), parseFloat(document.getElementById('target_end').value), parseFloat(document.getElementById('target_step').value)||1);
+    cfg.target = { type: document.getElementById('target_type').value, values, is_percent: targetUnit === 'true' };
+  }
+  if(paramsOn.wt){
+    const isPercent = document.getElementById('wt_unit').value === 'true';
+    const values = dimModes.wt === 'same'
+      ? [parseFloat(document.getElementById('wt_fixed').value)]
+      : signedRangeValues(parseFloat(document.getElementById('wt_start').value), parseFloat(document.getElementById('wt_end').value), parseFloat(document.getElementById('wt_step').value), isPercent);
+    if(isPercent && values.some(v => v < -100)) throw new Error("Wait & Trade percentage cannot be below -100%");
+    cfg.wait_and_trade = { values, is_percent: isPercent };
+  }
+  if(paramsOn.cwt){
+    const isPercent = document.getElementById('cwt_unit').value === 'true';
+    const values = dimModes.cwt === 'same'
+      ? [parseFloat(document.getElementById('cwt_fixed').value)]
+      : signedRangeValues(parseFloat(document.getElementById('cwt_start').value), parseFloat(document.getElementById('cwt_end').value), parseFloat(document.getElementById('cwt_step').value), isPercent);
+    if(isPercent && values.some(v => v < -100)) throw new Error('Combined Wait & Trade percentage cannot be below -100%');
+    cfg.combined_wait_and_trade = { values, is_percent: isPercent };
+  }
+  if(paramsOn.sw){
+    const values = dimModes.sw === 'same'
+      ? [parseFloat(document.getElementById('sw_fixed').value)]
+      : rangeValues(parseFloat(document.getElementById('sw_start').value), parseFloat(document.getElementById('sw_end').value), parseFloat(document.getElementById('sw_step').value));
+    cfg.straddle_width = { values, is_percent: document.getElementById('sw_unit').value === 'true' };
+  }
+  for(const key of ['on_sl_action','on_target_action']) if(paramsOn[key]) cfg[key] = readActionEditor(key);
+  if(paramsOn.csl){
+    const cslUnit = dimModes.csl === 'same' ? document.getElementById('csl_unit').value : document.getElementById('csl_change_unit').value;
+    const values = dimModes.csl === 'same' ? [parseFloat(document.getElementById('csl_fixed').value)] : rangeValues(parseFloat(document.getElementById('csl_start').value), parseFloat(document.getElementById('csl_end').value), parseFloat(document.getElementById('csl_step').value)||1);
+    cfg.combined_sl = { type: document.getElementById('csl_type').value, values, is_percent: cslUnit === 'true' };
+  }
+  if(paramsOn.ctgt){
+    const ctgtUnit = dimModes.ctgt === 'same' ? document.getElementById('ctgt_unit').value : document.getElementById('ctgt_change_unit').value;
+    const values = dimModes.ctgt === 'same' ? [parseFloat(document.getElementById('ctgt_fixed').value)] : rangeValues(parseFloat(document.getElementById('ctgt_start').value), parseFloat(document.getElementById('ctgt_end').value), parseFloat(document.getElementById('ctgt_step').value)||1);
+    cfg.combined_target = { type: document.getElementById('ctgt_type').value, values, is_percent: ctgtUnit === 'true' };
+  }
+  if(paramsOn.cst){
+    const num=id=>Number(document.getElementById('cst_'+id).value);
+    if(dimModes.cst==='same'){
+      cfg.combined_sl_trail={mode:'same',trail_every:{value:num('every'),is_percent:false},trail_by:{value:num('by'),is_percent:false}};
+    }else{
+      cfg.combined_sl_trail={mode:'change',profit_start:num('profit_start'),profit_end:num('profit_end'),profit_step:num('profit_step'),trail_base_pct:num('base_pct'),trail_max_pct:num('max_pct'),trail_step:num('step')};
+    }
+  }
+  return cfg;
+}
+
+function timeToSeconds(value){
+  const v = normalizeTimeValue(value);
+  const m = /^(\d{2}):(\d{2}):(\d{2})$/.exec(v);
+  if(!m) throw new Error('Time must be HH:MM:SS');
+  const h=Number(m[1]), min=Number(m[2]), sec=Number(m[3]);
+  if(h>23 || min>59 || sec>59) throw new Error('Time must be a valid HH:MM:SS value');
+  return h*3600 + min*60 + sec;
+}
+
+function secondsToTime(value){
+  const normalized=((value % 86400)+86400)%86400;
+  const h=Math.floor(normalized/3600);
+  const m=Math.floor((normalized%3600)/60);
+  const s=normalized%60;
+  return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+}
+
+function subtractMinutesFromTime(value, minutes){
+  return secondsToTime(timeToSeconds(value) - Number(minutes||0)*60);
+}
+
+function syncSqoffSameEndDefault(){
+  try{ setTimeControlValue('sqoff_param_end', subtractMinutesFromTime(getTimeControlValue('sqoff_param_same'),5)); }catch(_e){}
+}
+
+function generateSqoffRange(startTime, maxTime, stepMinutes){
+  if(!Number.isInteger(stepMinutes) || stepMinutes <= 0) throw new Error('SQOFF Step must be a positive whole number of minutes.');
+  const start = timeToSeconds(startTime);
+  const max = timeToSeconds(maxTime);
+  if(max < start) throw new Error('SQOFF Max must be at or after SQOFF Start.');
+  const step = stepMinutes * 60;
+  const values=[];
+  for(let t=start; t<=max; t+=step){
+    values.push(secondsToTime(t));
+    if(values.length > 1000) throw new Error('SQOFF range is too large (maximum 1000 values).');
+  }
+  return values;
+}
+
+function rangeValues(start, end, step){
+  if(!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(step) || step <= 0) throw new Error("Increment must be > 0");
+  if(end < start) throw new Error("End must be >= start");
+  const vals = [];
+  for(let v = start; v <= end + 1e-7; v += step) vals.push(Math.round(v*1e8)/1e8);
+  return vals;
+}
+
+function signedRangeValues(start, end, step, isPercent){
+  if(!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(step) || step === 0) throw new Error("Wait & Trade increment cannot be 0");
+  if(end > start && step < 0) throw new Error("For an increasing Wait & Trade range, Increment must be positive");
+  if(end < start && step > 0) throw new Error("For a decreasing Wait & Trade range, Increment must be negative");
+  if(isPercent && Math.min(start,end) < -100) throw new Error("Wait & Trade percentage cannot be below -100%");
+  const vals = [];
+  const descending = step < 0;
+  let guard = 0;
+  for(let v = start; descending ? v >= end - 1e-7 : v <= end + 1e-7; v += step){
+    if(isPercent && v < -100 - 1e-7) break;
+    vals.push(Math.round(v*1e8)/1e8);
+    if(++guard > 100000) throw new Error("Range is too large");
+  }
+  return vals;
+}
+
+function showMsg(text, type){
+  document.getElementById('msgBox').innerHTML = `<div class="msg ${type}">${text}</div>`;
+}
+
+// ---------- preview ----------
+async function runPreview(){
+  if(!requireAtLeastOneParam()) return;
+  try{
+    const cfg = buildConfig();
+    const r = await fetch(API + "/api/preview", { method:"POST", headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg) });
+    const d = await r.json();
+    if(d.error){ showMsg(d.error, 'error'); return; }
+    const sourceCount = Math.max(getSourceIds().length, 1);
+    const totalCount = d.count * sourceCount;
+    document.getElementById('previewCount').textContent = sourceCount > 1
+      ? `${d.count} combinations × ${sourceCount} source portfolios = ${totalCount} portfolios would be created`
+      : `${d.count} portfolios would be created`;
+    const box = document.getElementById('previewBox');
+    box.style.display = 'block';
+    box.textContent = d.sample.join('\n') + (d.count > d.sample.length ? `\n…(+${d.count - d.sample.length} more)` : '');
+    document.getElementById('msgBox').innerHTML = '';
+  }catch(e){
+    showMsg(e.message, 'error');
+  }
+}
+
+// ---------- create ----------
+async function confirmStrikeConversion(sourceIds, cfg, action){
+  // Approval is local to this submission; it is never retained in buildConfig.
+  if(cfg.strike_selection?.mode !== 'relative') return true;
+  try{
+    const response = await fetch(API + '/api/strike_preflight', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({portfolio_ids: sourceIds, config: cfg})
+    });
+    const plan = await response.json();
+    if(!response.ok || plan.error) throw new Error(plan.error || 'Could not check Straddle Width.');
+    const affected = plan.affected_portfolios || [];
+    if(!affected.length) return true;
+    const names = affected.map(item => item.portfolio_id).join('\n');
+    const destination = action === 'apply' ? 'in these existing portfolios' : 'in the new copies only; the source portfolios will stay unchanged';
+    if(!confirm(`The following portfolios have Straddle Width enabled:\n\n${names}\n\nDo you want to continue with ATM offset?\n\nContinuing will disable Straddle Width ${destination}, then apply the selected ATM offset. Straddle Width is portfolio-wide, so disabling it also affects any other legs that use it.\n\nCancel makes no changes.`)) return false;
+    cfg.disable_straddle_width_for = affected.map(item => item.portfolio_id);
+    return true;
+  }catch(error){ showMsg(error.message, 'error'); return false; }
+}
+
+async function createCopies(){
+  const sourceIds = getSourceIds();
+  if(!sourceIds.length){ showMsg("Load portfolios and select one source portfolio.", 'error'); return; }
+  if(sourceIds.length > 1){ showMsg("Please select only one portfolio to make copy.", 'error'); return; }
+  if(!requireAtLeastOneParam()) return;
+
+  let cfg;
+  try{ cfg = buildConfig(); } catch(e){ showMsg(e.message, 'error'); return; }
+
+  if(!await confirmStrikeConversion(sourceIds, cfg, 'create')) return;
+  if(!confirm(`This will create real portfolios in mtQuant from ${sourceIds[0]}. Continue?`)) return;
+
+  setButtonsBusy(true);
+  document.getElementById('resultsCard').style.display = 'block';
+  document.getElementById('resultsBody').innerHTML = '';
+  document.getElementById('msgBox').innerHTML = '';
+
+  try{
+    const r = await fetch(API + "/api/create", {
+      method: "POST", headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ source_ids: sourceIds, config: cfg })
+    });
+    const d = await r.json();
+    if(d.error){ showMsg(d.error, 'error'); setButtonsBusy(false); return; }
+    if(pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    currentJob = d.job_id;
+    document.getElementById('jobProgress').max = d.total;
+    pollJob();
+  }catch(e){
+    showMsg("Could not reach backend: " + e.message, 'error');
+    setButtonsBusy(false);
+  }
+}
+
+async function applyChanges(){
+  const sourceIds = getSourceIds();
+  if(!sourceIds.length){ showMsg("Select at least one portfolio to apply changes to.", 'error'); return; }
+  if(!requireAtLeastOneParam()) return;
+
+  let cfg;
+  try{ cfg = buildConfig(); } catch(e){ showMsg(e.message, 'error'); return; }
+
+  // Apply Changes edits portfolios in place, so every enabled dimension must be 'Same' (a single value)
+  const changeDims = ['cst','et','sqoff','sl','target','wt','on_sl_action','on_target_action','csl','ctgt','sw','strike'].filter(k => paramsOn[k] && dimModes[k] === 'change');
+  if(changeDims.length){
+    showMsg(`Apply Changes needs a single value per parameter, but ${changeDims.join(', ')} ${changeDims.length>1?'are':'is'} set to "Change". Switch to "Same", or use Create Copy for a range of variants.`, 'error');
+    return;
+  }
+
+  if(!await confirmStrikeConversion(sourceIds, cfg, 'apply')) return;
+  if(!confirm(`This will directly modify ${sourceIds.length} existing portfolio(s) in mtQuant. This cannot be undone by this tool. Continue?`)) return;
+
+  setButtonsBusy(true);
+  document.getElementById('resultsCard').style.display = 'block';
+  document.getElementById('resultsBody').innerHTML = '';
+  document.getElementById('msgBox').innerHTML = '';
+
+  try{
+    const r = await fetch(API + "/api/apply_changes", {
+      method: "POST", headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ portfolio_ids: sourceIds, config: cfg })
+    });
+    const d = await r.json();
+    if(d.error){ showMsg(d.error, 'error'); setButtonsBusy(false); return; }
+    if(pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    currentJob = d.job_id;
+    document.getElementById('jobProgress').max = d.total;
+    pollJob();
+  }catch(e){
+    showMsg("Could not reach backend: " + e.message, 'error');
+    setButtonsBusy(false);
+  }
+}
+
+async function loopApplyChanges(){
+  const sourceIds = getSourceIds();
+  if(!sourceIds.length){ showMsg("Select at least one portfolio before using Loop Action.", 'error'); return; }
+  if(!requireAtLeastOneParam()) return;
+
+  let cfg;
+  try{ cfg = buildConfig(); } catch(e){ showMsg(e.message, 'error'); return; }
+
+  // LOOP is specifically for creating the selected variants for EACH loaded
+  // source portfolio. Change mode is therefore allowed (and is the main use case).
+  const cfgPreview = buildConfig();
+  let comboCount = 0;
+  try{
+    const pr = await fetch(API + "/api/preview", { method:"POST", headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfgPreview) });
+    const pd = await pr.json();
+    if(pd.error){ showMsg(pd.error, 'error'); return; }
+    comboCount = Number(pd.count || 0);
+  }catch(e){ showMsg("Could not calculate combinations: " + e.message, 'error'); return; }
+
+  const total = sourceIds.length * comboCount;
+  const changeTags = !!document.getElementById('changeTagsChk')?.checked;
+  let tagPlan = null;
+  if(changeTags){
+    // Refresh live tags immediately before validation. The backend performs the
+    // authoritative count/availability check again before creating anything.
+    await refreshStrategyTags(true);
+  }
+  const confirmText = `LOOP will CREATE ${comboCount} variant(s) from EACH of ${sourceIds.length} selected portfolio(s).\n\nTotal new portfolios: ${total}`
+    + (changeTags ? `\n\nChange Tags: ON\nFresh Strategy Tags required: ${comboCount}\nOne tag will be used for every portfolio inside each parameter loop.` : '')
+    + `\n\nOriginal portfolios will NOT be modified.`;
+  if(!await confirmStrikeConversion(sourceIds, cfg, 'create')) return;
+  if(!confirm(confirmText)) return;
+
+  setButtonsBusy(true);
+  document.getElementById('resultsCard').style.display = 'block';
+  document.getElementById('resultsBody').innerHTML = '';
+  document.getElementById('msgBox').innerHTML = '';
+
+  try{
+    const r = await fetch(API + "/api/loop_create", {
+      method: "POST", headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ portfolio_ids: sourceIds, config: cfg, change_tags: changeTags })
+    });
+    const d = await r.json();
+    if(d.error){ showMsg(d.error, 'error'); setButtonsBusy(false); return; }
+    if(pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    currentJob = d.job_id;
+    document.getElementById('jobProgress').max = d.total;
+    pollJob();
+  }catch(e){
+    showMsg("Could not reach backend: " + e.message, 'error');
+    setButtonsBusy(false);
+  }
+}
+
+function setButtonsBusy(busy){
+  // Actions intentionally stay clickable while another job is running.
+  // Starting a new action tells the backend to supersede/cancel the previous
+  // mutation and restart the MCP connection if necessary.
+  document.getElementById('createBtn').disabled = false;
+  document.getElementById('applyBtn').disabled = false;
+  const loopBtn = document.getElementById('loopBtn');
+  if(loopBtn) loopBtn.disabled = false;
+  const tagBtn = document.getElementById('applyTagsBtn');
+  if(tagBtn) tagBtn.disabled = false;
+  document.getElementById('cancelBtn').style.display = busy ? 'inline-block' : 'none';
+  document.getElementById('jobProgress').style.display = busy ? 'block' : 'none';
+}
+
+async function pollJob(){
+  if(!currentJob) return;
+  const id = currentJob;
+  try{
+    const r = await fetch(API + "/api/job/" + encodeURIComponent(id), { cache:'no-store' });
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const job = await r.json();
+    renderJob(job);
+    if(job.status === 'running'){
+      pollTimer = setTimeout(pollJob, 1000);
+    } else {
+      setButtonsBusy(false);
+      if(job.status === 'complete'){
+        const ok = job.results.filter(x=>x.status==='done').length;
+        showMsg((job.kind === 'loop_apply' ? "Loop complete. " : "Done. ") + ok + " / " + job.total + " succeeded.", 'ok');
+        const tagStatus = document.getElementById('tagApplyStatus');
+        if(tagStatus) tagStatus.textContent = `Completed: ${ok} / ${job.total}`;
+      }
+      if(job.status === 'error'){
+        showMsg(job.error || "Job failed.", 'error');
+        const tagStatus = document.getElementById('tagApplyStatus');
+        if(tagStatus) tagStatus.textContent = 'Job failed';
+      }
+    }
+  }catch(e){
+    // A temporary browser→Flask connection failure must NOT terminate polling.
+    // Keep the job id and retry; the background mutation continues server-side.
+    document.getElementById('jobStatus').textContent = `Waiting for backend… ${e.message}`;
+    showMsg('Temporary backend connection problem. Retrying automatically…', 'error');
+    pollTimer = setTimeout(()=>{ if(currentJob === id) pollJob(); }, 2000);
+  }
+}
+
+function renderJob(job){
+  document.getElementById('jobProgress').value = job.progress || 0;
+  document.getElementById('jobStatus').textContent = `${job.progress || 0} / ${job.total} — ${job.status}`;
+  const body = document.getElementById('resultsBody');
+  body.innerHTML = job.results.map(r => {
+    let pillClass = r.status;
+    let statusText = r.status;
+    if(r.status === 'done'){
+      if(job.kind === 'strategy_tag'){
+        pillClass = 'done';
+        statusText = 'updated';
+      } else if(r.saved_unvalidated){
+        pillClass = 'done';
+        statusText = 'saved';
+      } else {
+        pillClass = r.valid ? 'done' : 'invalid';
+        statusText = r.valid ? 'valid' : 'invalid';
+      }
+    }
+    if(r.status === 'error') statusText = 'error: ' + (r.error || '');
+    return `<tr>
+      <td>${r.copy_number}</td>
+      <td>${r.actual_id || r.requested_id}</td>
+      <td>${r.source_id ? r.source_id + ' — ' : ''}${r.label}</td>
+      <td><span class="pill ${pillClass}">${statusText}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+async function cancelJob(){
+  if(!currentJob) return;
+  const id = currentJob;
+  if(pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+  await fetch(API + "/api/job/" + id + "/cancel", { method: "POST" });
+  currentJob = null;
+  setButtonsBusy(false);
+  showMsg('Current action cancelled. The mtQuant connection was reset and is ready for the next action.', 'ok');
+}
+
+// ---------- user error capture/export ----------
+const clientErrors = [];
+function recordClientError(kind, message, extra={}){
+  clientErrors.push({time:new Date().toISOString(), kind, message:String(message||''), extra});
+  if(clientErrors.length > 100) clientErrors.shift();
+}
+window.addEventListener('error', e => recordClientError('window.error', e.message, {source:e.filename, line:e.lineno, column:e.colno}));
+window.addEventListener('unhandledrejection', e => recordClientError('unhandledrejection', e.reason?.stack || e.reason || 'Unhandled rejection'));
+
+function pickAndRunMTquantReport(){
+  const status = document.getElementById("jobStatus");
+  if(status) status.textContent = "MTQuant Report: opening local file picker…";
+  // Windows custom protocol launches mtquant_report_launcher.bat directly.
+  // The report is executed locally; no Flask/API upload is used.
+  window.location.href = "mtquant-report://run";
+}
+
+async function exportErrorReport(){
+  const btn=document.getElementById('errorReportBtn');
+  if(btn) btn.disabled=true;
+  try{
+    const payload={
+      page:location.href,
+      user_agent:navigator.userAgent,
+      time:new Date().toISOString(),
+      current_job:currentJob,
+      source_mode:sourceMode,
+      selected_sources:[...selectedSources],
+      params_on:paramsOn,
+      dim_modes:dimModes,
+      change_tags:!!document.getElementById('changeTagsChk')?.checked,
+      recent_client_errors:clientErrors.slice(-100),
+      recent_strategy_tag_count:strategyTags.length,
+    };
+    const r=await fetch(API+'/api/error_report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const blob=await r.blob();
+    const filename=`mtquant_error_report_${new Date().toISOString().replace(/[:.]/g,'-')}.zip`;
+    if(window.showSaveFilePicker){
+      const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:'ZIP report',accept:{'application/zip':['.zip']}}]});
+      const writable=await handle.createWritable(); await writable.write(blob); await writable.close();
+      showMsg('Error report saved.', 'ok');
+    }else{
+      const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+      showMsg('Error report exported using the browser download flow.', 'ok');
+    }
+  }catch(e){ recordClientError('error_report_export', e.message); showMsg('Could not export error report: '+e.message,'error'); }
+  finally{ if(btn) btn.disabled=false; }
+}
+
+// init defaults — every parameter mode is SAME. Nothing is selected in the "Parameters to Modify" dropdown
+// until the user picks something; selecting a parameter automatically opens it in SAME mode.
+['et_same','et_same_end','sqoff_same','et_start','et_end','sqoff_start','sqoff_end','et_fine_until','sqoff_param_same','sqoff_param_end','sqoff_param_start','sqoff_param_max'].forEach(enforceTimeFormatInput);
+['sqoff_param_same_h','sqoff_param_same_m','sqoff_param_same_s'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',syncSqoffSameEndDefault);el.addEventListener('blur',syncSqoffSameEndDefault);}});
+setSegment('EQ');
+setMode('et','same');
+updateSLStatusUI(); updateTargetStatusUI(); updateCombinedSLStatusUI(); updateCombinedTargetStatusUI();
+previewTimes();
+loadLegSchema();
+updateSelectedCount();
+arrangeParameterSections();
+updateParameterSections();
+
+let cloneToken=null, cloneSnapshot=null;
+async function extraApi(path,body){
+  const r=await fetch(API+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json(); if(!r.ok||d.error) throw new Error(d.error||`HTTP ${r.status}`); return d;
+}
+async function createMissingTags(){
+  try{
+    const p=await extraApi('/api/missing_tags',{});
+    if(!p.missing.length){showMsg(`Checked ${p.portfolios} portfolios. All strategy tags already exist.`,'ok');return;}
+    if(!confirm(`Create ${p.missing.length} missing strategy tags?\n${p.missing.join(', ')}`))return;
+    const d=await extraApi('/api/missing_tags',{create:true});
+    showMsg(`Created: ${d.created.join(', ')||'none'}. Already exist: ${d.existing.length}. Failed: ${d.failed.map(x=>x.tag+': '+x.error).join('; ')||'none'}.`,d.failed.length?'error':'ok');
+    await refreshStrategyTags(true);
+  }catch(e){showMsg(e.message,'error');}
+}
+function cloneInputs(){return {portfolio_ids:getSourceIds(),destination:document.getElementById('clone_symbol').value,suffix:document.getElementById('clone_suffix').value,operation:document.getElementById('clone_operation').value,factor:Number(document.getElementById('clone_factor').value)};}
+async function openClone(){
+  try{
+    const d=await extraApi('/api/clone_symbols');
+    document.getElementById('clone_symbol').innerHTML=d.symbols.map(x=>`<option value="${escapeHtml(x.exchange_symbol)}">${escapeHtml(x.exchange_symbol)} — lot ${x.lot_size}</option>`).join('');
+    const select=document.getElementById('clone_symbol');if(d.symbols.some(x=>x.exchange_symbol==='SENSEX'))select.value='SENSEX';
+    document.getElementById('clone_suffix').value=select.value;
+    if(!paramsOn.clone) return;
+    document.getElementById('cloneCard').style.display='block';
+    cloneToken=null;document.getElementById('cloneCreateBtn').disabled=true;
+    document.getElementById('clonePreview').textContent='';
+    document.getElementById('cloneCard').scrollIntoView({behavior:'smooth'});
+  }catch(e){showMsg(e.message,'error');}
+}
+async function previewClone(){
+  cloneToken=null;document.getElementById('cloneCreateBtn').disabled=true;
+  try{
+    const input=cloneInputs(); const d=await extraApi('/api/clone_plan',input);
+    cloneToken=d.token;cloneSnapshot=JSON.stringify(input);
+    document.getElementById('clonePreview').textContent=d.items.map(x=>{
+      const o=x.overrides;const t=o.combined_sl_trail;
+      const amount=k=>o[k]?`${o[k].value}${o[k].is_percent?'%':''}`:'unchanged';
+      return `${x.template_source} → ${x.new_portfolio_id}\nUnderlying: ${o.exchange_symbol}; lots: ${o.legs.map(l=>l.lots).join(', ')}\nCombined SL: ${amount('combined_sl_value')}; Combined Target: ${amount('combined_target_value')}\nCombined SL Trail: ${t?'every ₹'+t.trail_every.value+', by ₹'+t.trail_by.value:'unchanged'}`;
+    }).join('\n\n');
+    document.getElementById('cloneCreateBtn').disabled=false;
+  }catch(e){showMsg(e.message,'error');}
+}
+async function createClone(){
+  try{
+    if(!cloneToken||cloneSnapshot!==JSON.stringify(cloneInputs()))throw new Error('Inputs changed. Preview Clone again.');
+    if(!confirm('Create the reviewed clones in MTQuant?'))return;
+    const d=await extraApi('/api/clone_create',{token:cloneToken});
+    document.getElementById('cloneCreateBtn').disabled=true;
+    currentJob=d.job_id;setButtonsBusy(true);document.getElementById('resultsCard').style.display='block';pollJob();
+  }catch(e){showMsg(e.message,'error');}
+}
+
+</script>
+</body>
+</html>

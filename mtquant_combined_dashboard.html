@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MTQuant Combined Research Dashboard</title>
+<style>
+:root{--navy:#173652;--navy2:#214e70;--ink:#1c2c3a;--muted:#647487;--line:#dce4ec;--bg:#f3f6fa;--teal:#087b68;--pale:#e9f4f1;--amber:#9a650e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:14px/1.4 "Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+.top{height:62px;background:linear-gradient(115deg,var(--navy),#102b42);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22px;box-shadow:0 3px 10px #102b4233}
+.brand{font-size:17px;font-weight:700}.source{font-size:12px;color:#d3e1eb;max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uploadWrap{max-width:740px;margin:9vh auto;padding:34px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #19385012}
+h1{font-size:23px;margin:0 0 8px;color:var(--navy)}.intro{color:var(--muted);margin:0 0 24px}
+.drop{display:block;border:2px dashed #b8c8d5;border-radius:12px;padding:30px;text-align:center;background:#f9fbfd;color:var(--muted)}.drop input{display:block;max-width:100%;margin:15px auto 0;color:var(--ink)}
+.btn{border:0;border-radius:7px;background:var(--navy2);color:#fff;padding:9px 14px;font-weight:600;cursor:pointer}.btn:hover{background:var(--navy)}
+.btn.secondary{background:#fff;border:1px solid var(--line);color:var(--navy)}.btn:disabled{opacity:.55;cursor:wait}
+.uploadActions{display:flex;align-items:center;gap:14px;margin-top:20px}.hint{font-size:12px;color:var(--muted)}.error{color:#a33;margin-top:14px;white-space:pre-wrap}
+.progress{display:none;margin-top:17px;padding:12px;border-radius:8px;background:#edf4f8;color:var(--navy)}
+.app{display:none;flex-direction:column;min-height:calc(100vh - 62px)}
+.nav{display:flex;align-items:center;gap:7px;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line)}
+.tab{border:1px solid transparent;background:transparent;border-radius:7px;padding:9px 15px;font-weight:650;color:var(--muted);cursor:pointer}.tab.active{background:var(--navy);color:#fff}
+.nav .spacer{flex:1}.meta{font-size:12px;color:var(--muted);margin-right:8px}
+.panel{display:none}.panel.active{display:block}
+.reportFrame{width:100%;height:calc(100vh - 125px);min-height:650px;border:0;background:#fff;display:block}
+.catalogPanel.active{display:flex;padding:14px 18px;flex-direction:column;gap:10px;min-width:0}
+.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;background:#fff;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:12px;color:#405568}
+.bar input,.bar select{height:32px;border:1px solid #cad5df;border-radius:6px;background:#fff;padding:0 8px;color:var(--ink)}
+.bar input[type=search]{width:250px}.bar input[type=number]{width:90px}.bar input[type=checkbox]{width:14px;height:14px;padding:0}
+.bar label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.bar .divider{height:24px;border-left:1px solid var(--line);margin:0 3px}
+.counter{margin-left:auto;color:var(--muted)}
+.summary{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 12px;min-width:130px}
+.stat b{display:block;font-size:16px;color:var(--navy)}.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.stat.warn b{color:#a13d34}.stat.pos b{color:var(--teal)}
+.status{padding:9px 12px;border-radius:7px;background:var(--pale);color:var(--teal);font-size:12px}.status.err{background:#fdebe9;color:#a13d34}
+.tableWrap{overflow:auto;max-height:calc(100vh - 330px);min-height:300px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.horizontalControl{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 12px;color:var(--muted);font-size:12px}.horizontalControl input{flex:1;min-width:80px;accent-color:var(--navy2);cursor:pointer}
+.catalogTable{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12px}
+.catalogTable th{position:sticky;top:0;z-index:2;background:#eaf0f5;color:#30485e;text-align:left;padding:9px;border-bottom:1px solid #ccd7e1;white-space:nowrap}
+.catalogTable th[draggable="true"]{cursor:grab}.catalogTable th.dragging{opacity:.45}.catalogTable th.dropBefore{box-shadow:inset 4px 0 var(--teal)}.catalogTable th.dropAfter{box-shadow:inset -4px 0 var(--teal)}
+.dragHandle{display:inline-block;margin-left:6px;color:#74899a;cursor:grab;user-select:none;font-weight:700;letter-spacing:-2px}
+.catalogTable td{padding:8px 9px;border-bottom:1px solid #edf0f3;vertical-align:top;max-width:300px;overflow-wrap:anywhere}
+.catalogTable td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.catalogTable td:first-child,.catalogTable th:first-child{position:sticky;left:0;z-index:1;background:inherit}
+.catalogTable th:first-child{z-index:3;background:#eaf0f5}
+.catalogTable tbody tr{background:#fff}.catalogTable tr:hover{background:#f6fafc}
+.catalogTable tr.disabled td{color:#8b6b68}.catalogTable tr.risk-row{background:#fffaf1}
+.catalogTable td:first-child{font-weight:650;color:#1b4463;min-width:160px}
+.catalogTable a{color:#1b5d8a}.neg{color:#a13d34}.pos{color:var(--teal)}
+.badge{display:inline-block;margin:1px 3px 2px 0;border:1px solid #e6b35b;background:#fff3d8;color:#82530b;border-radius:12px;padding:2px 7px;white-space:normal;max-width:280px}
+.badge.high{border-color:#e89a92;background:#fdebe9;color:#a13d34}.badge.ok{border-color:#9bcbb9;background:#eaf6f1;color:#28745d}
+.badge.info{border-color:#a9c2dd;background:#eef4fb;color:#2a5680}
+.riskMeter{min-width:112px;text-align:left}.riskMeter summary{cursor:pointer;white-space:nowrap;font-weight:800}.riskMeter small{font-weight:400;color:var(--muted)}.riskMeter .track{display:block;height:7px;margin:4px 0;background:#e6edf2;border-radius:8px;overflow:hidden}.riskMeter .fill{display:block;height:100%;background:var(--teal)}.riskMeter.medium .fill{background:#d59b24}.riskMeter.high .fill{background:#c45b4c}.riskMeter .reasons{white-space:normal;min-width:220px;padding:6px 0;font-size:11px;line-height:1.5;color:#42566a}
+.headButton{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-align:left;padding:0}.headButton:hover{color:var(--teal)}.headArrow{margin-left:4px;color:var(--teal)}
+.menu{position:fixed;z-index:20;width:280px;max-height:420px;overflow:auto;background:#fff;border:1px solid #bdccd8;border-radius:8px;box-shadow:0 12px 35px #17365240;padding:11px;font-size:12px}
+.menu input[type=search]{width:100%;padding:6px;border:1px solid #cad5df;border-radius:5px;margin-top:6px}
+.menu .options{max-height:220px;overflow:auto;margin:8px 0}.menu label{display:block;padding:3px}
+.menu .actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.menu button{cursor:pointer;border:1px solid #ccd7e1;background:#f5f8fb;border-radius:5px;padding:5px 7px}
+.jsonPanel{display:none;position:fixed;inset:8% 10%;z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 60px #102b4260;overflow:hidden;flex-direction:column}
+.jsonHead{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:#edf2f6;font-weight:700}
+.jsonPanel pre{overflow:auto;margin:0;padding:16px;white-space:pre-wrap;word-break:break-word;font:12px/1.5 Consolas,monospace}
+.finishOverlay{display:none;position:fixed;inset:0;z-index:45;background:#142c42a8;align-items:center;justify-content:center;padding:18px}.finishBox{width:min(960px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 20px 60px #102b4260;padding:22px}.finishBox h2{margin:0 0 8px;color:var(--navy)}.finishLists{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:15px 0}.finishLists section{border:1px solid var(--line);border-radius:8px;min-width:0}.finishLists h3{font-size:13px;margin:0;padding:9px 11px;background:#eef3f7}.finishLists ul{max-height:220px;overflow:auto;margin:0;padding:10px 10px 10px 29px;font-size:12px;line-height:1.6}.finishActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:14px}.finishActions input{padding:7px;border:1px solid var(--line);border-radius:5px;min-width:245px}.finishStatus{white-space:pre-wrap;color:#9b3b31;margin-top:10px;font-size:12px}
+.empty{padding:25px;color:var(--muted)}
+@media(max-width:760px){.top{padding:0 12px}.uploadWrap{margin:6vh 14px;padding:22px}.nav{padding:8px;gap:3px;flex-wrap:wrap}.bar input[type=search]{width:100%}.counter{margin-left:0}}
+</style></head>
+<body>
+<header class="top"><div class="brand">MTQuant Combined Research Dashboard</div><div class="source" id="sourceLabel">Backtest and configuration data are loaded separately</div></header>
+<section class="uploadWrap" id="uploadCard">
+ <h1>Bring backtest and saved settings together</h1>
+ <p class="intro">Upload an mtQuant detailed backtest HTML file. The app builds a separate report copy, reads saved strategy configurations from the local mtQuant connection, and joins each portfolio with its backtest results.</p>
+ <form id="uploadForm"><label class="drop">Choose a detailed report file (.htm or .html)<input type="file" name="report" accept=".htm,.html,text/html" required></label>
+  <div class="uploadActions"><button class="btn" id="buildBtn" type="submit">Build combined dashboard</button><label class="hint"><input type="checkbox" name="includeTemporary" value="true"> Include temporary / scratch portfolios</label></div>
+  <div class="progress" id="buildProgress">Building a separate report copy and fetching current mtQuant settings. Large backtests can take several minutes…</div><div class="error" id="buildError"></div>
+ </form><p class="hint" style="margin-top:22px">Building and browsing are read-only. The separate Finish action can permanently delete mtQuant portfolios after an exact-list preview and confirmation. Generated report files are kept in a unique combined run folder.</p>
+</section>
+<main class="app" id="mainApp">
+ <nav class="nav"><button class="tab active" data-panel="reportPanel">Backtest report</button><button class="tab" data-panel="catalogPanel">Strategy configurations</button><span class="spacer"></span><span class="meta" id="lastRefresh"></span><button class="btn secondary" id="newReport">Load another report</button><button class="btn" id="finishBtn" title="Review the selected report portfolios against mtQuant before deleting unselected portfolios">Finish</button></nav>
+ <section class="panel active" id="reportPanel"><iframe class="reportFrame" id="reportFrame" title="Interactive MTQuant backtest report"></iframe></section>
+ <section class="panel catalogPanel" id="catalogPanel">
+  <div class="bar">
+   <button class="btn" id="refreshCatalog">Refresh from mtQuant</button>
+   <button class="btn secondary" id="exportCsv">Export filtered CSV</button>
+   <button class="btn secondary" id="exportJson">Save fetched JSON</button>
+   <button class="btn secondary" id="columnsBtn">Columns</button>
+   <button class="btn secondary" id="resetFilters">Reset filters</button>
+   <label>Strategy tag <select id="tagFilter"><option>All tags</option></select></label>
+   <input id="search" type="search" placeholder="Search strategies and settings…">
+   <label><input type="checkbox" id="collapseIdentical"> Collapse identical configs by tag</label>
+   <span class="counter" id="rowCount"></span>
+  </div>
+  <div class="bar">
+   <strong>Risk</strong>
+   <label>Leg SL <select id="slMode"><option value="all">All</option><option value="over">Above</option><option value="none">No SL</option><option value="over_or_none">Above or no SL</option></select><input type="number" id="slThreshold" value="100" min="0" step="any">%</label>
+   <label><input type="checkbox" id="onlyMaxLoss"> Only max loss above</label><input type="number" id="maxLossThreshold" value="1.25" min="0" step="any" aria-label="Maximum loss threshold percent">% of deployed
+   <span class="divider"></span>
+   <label><input type="checkbox" id="onlyRecon"> Only reconciliation issues</label>
+   <label><input type="checkbox" id="onlyChanged"> Only changed / new since last fetch</label>
+   <label>Enabled <select id="enabledFilter"><option value="all">All</option><option value="yes">Enabled</option><option value="no">Disabled</option></select></label>
+  </div>
+  <div class="bar" id="marginBar">
+   <strong>Margin per two active legs ₹</strong><span id="marginInputs"></span>
+  </div>
+  <div class="summary" id="summary"></div>
+  <div class="status" id="riskMethod">Risk-o-meter: 1–10, higher means more observed/configured risk. Open a score for its factors. It uses backtested DD depth and duration, intraday low, daily high–low P&amp;L range, configured max loss and leg SL, normalized by estimated capital. Daily high–low range is not a time-ordered peak-to-trough drawdown. Scores with fewer than 20 traded days are marked limited. Capital deployed = active leg lots × half the configured two-leg margin; idle legs are excluded. With ₹2.4L set, one active leg uses ₹1.2L and four active legs use ₹4.8L. BT = uploaded backtest.</div>
+  <div class="status" id="catalogStatus">Waiting for the first report build.</div>
+  <div class="tableWrap" id="catalogScroll"><table class="catalogTable"><thead id="catalogHead"></thead><tbody id="catalogBody"><tr><td class="empty">Build a combined dashboard to load saved settings.</td></tr></tbody></table></div>
+  <label class="horizontalControl" id="horizontalControl">Scroll columns <input type="range" id="horizontalSlider" min="0" max="0" value="0" aria-label="Scroll strategy columns left and right"><span id="horizontalPosition">Left</span></label>
+ </section>
+</main>
+<aside class="jsonPanel" id="jsonPanel"><div class="jsonHead"><span id="jsonTitle">Portfolio configuration</span><span><button class="btn secondary" id="copyJson">Copy</button> <button class="btn secondary" id="closeJson">Close</button></span></div><pre id="jsonText"></pre></aside>
+<div class="finishOverlay" id="finishOverlay" role="dialog" aria-modal="true" aria-labelledby="finishTitle"><div class="finishBox">
+ <h2 id="finishTitle">Finish basket selection</h2><p id="finishIntro">Checking the selected report portfolios against mtQuant…</p>
+ <div class="finishLists"><section><h3 id="finishKeepTitle">Keep</h3><ul id="finishKeep"></ul></section><section><h3 id="finishDeleteTitle">Delete</h3><ul id="finishDelete"></ul></section></div>
+ <p class="hint" id="finishScope"></p><p><strong>Permanent action:</strong> mtQuant deletes the listed portfolios and their history. A local configuration JSON copy is saved first; it does not restore history. The portfolio-table Strategy tag filter also narrows the keep list. Date, DTE, straddle and other backtest-only filters affect statistics, while the selected portfolio set decides which portfolios are kept.</p>
+ <div class="finishActions"><label>Type <strong id="finishPhrase">—</strong> <input id="finishConfirm" type="text" autocomplete="off" aria-label="Type deletion confirmation phrase"></label><button class="btn" id="finishExecute" disabled>Delete listed portfolios</button><button class="btn secondary" id="finishClose">Cancel / close</button></div>
+ <div class="finishStatus" id="finishStatus"></div>
+</div></div>
+<script>
+"use strict";
+const COLS=["Portfolio / strategy name","Strategy tag","Index","Risk-o-meter","Risk flags","Reconciliation","Changes since last fetch",
+ "Capital deployed","Max loss ₹","Max loss % deployed","BT P&L","BT return % capital","BT max DD","BT win %","BT worst day","BT worst intraday","BT days",
+ "Leg SL","Leg SL trail","Premium selector","W&T","Leg target","Re-entry / re-execution","Portfolio max loss","Portfolio max profit","Portfolio SL trail","Move SL to cost",
+ "Lots","Legs","Portfolio count","Leg actions","Start","Square-off","Run days","Expiry","Enabled","Updated"];
+const NUM_COLS=new Set(["Risk-o-meter","Capital deployed","Max loss ₹","Max loss % deployed","BT P&L","BT return % capital","BT max DD","BT win %","BT worst day","BT worst intraday","BT days","Legs"]);
+const DEFAULT_HIDDEN=["Leg actions","Expiry","Updated","Portfolio count","Lots","Run days","BT days","Move SL to cost"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k,d){try{const v=localStorage.getItem("mtqc:"+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem("mtqc:"+k,JSON.stringify(v));}catch(e){}}};
+const inr=n=>n==null||!Number.isFinite(n)?"—":(n<0?"-":"")+"₹"+Math.round(Math.abs(n)).toLocaleString("en-IN");
+const pctText=n=>n==null||!Number.isFinite(n)?"—":n.toFixed(2)+"%";
+let catalog=[],catalogRaw=[],calc=[],meta={},sortCol=null,sortAsc=true,activeMenu=null,currentRunId=null,finishPlan=null;
+const colFilters=new Map();
+let margins=store.get("strategyBaseMargins",{NIFTY:240000});
+let hidden=new Set(store.get("hidden",DEFAULT_HIDDEN));
+let columnOrder=store.get("columnOrder",COLS);columnOrder=Array.isArray(columnOrder)?columnOrder.filter(c=>COLS.includes(c)):[];
+if(!columnOrder.includes("Risk-o-meter"))columnOrder.splice(Math.max(0,columnOrder.indexOf("Index")+1),0,"Risk-o-meter");
+columnOrder=[...new Set([...columnOrder,...COLS])];
+const PERSIST=["slMode","slThreshold","maxLossThreshold"];
+for(const id of PERSIST){const v=store.get("ui:"+id,null);if(v!==null){const el=$(id);if(el.type==="checkbox")el.checked=v;else el.value=v;}}
+
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
+ document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.panel));});
+
+function setCatalog(data){
+ catalog=data.rows||[];catalogRaw=data.raw||[];calc=data.calc||[];meta=data.meta||{};
+ const tags=[...new Set(catalog.map(r=>r["Strategy tag"]).filter(Boolean))].sort();
+ const sel=$("tagFilter"),prev=sel.value;
+ sel.innerHTML='<option>All tags</option>'+tags.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("");
+ if(tags.includes(prev))sel.value=prev;
+ renderMarginInputs();
+ $("lastRefresh").textContent=meta.updated?`Settings fetched ${meta.updated}`:"";
+ const st=$("catalogStatus"),bt=meta.backtest||{},parts=[];
+ if(data.error){parts.push(`Settings unavailable: ${data.error}`);}
+ else{
+  parts.push(`Read-only mtQuant settings · ${meta.count||0} portfolios · fetched ${meta.updated||"—"}`);
+  parts.push(meta.previousFetch?`changes compared with fetch of ${meta.previousFetch}`:"first fetch – changes will be tracked from the next refresh");
+  if(meta.missing?.length)parts.push(`${meta.missing.length} listed portfolio(s) could not be read: ${meta.missing.slice(0,8).join(", ")}`);
+  if(meta.removed?.length)parts.push(`Removed since last fetch: ${meta.removed.slice(0,10).join(", ")}${meta.removed.length>10?` (+${meta.removed.length-10})`:""}`);
+ }
+ if(bt.error)parts.push(`Backtest join unavailable: ${bt.error}`);
+ else if(bt.portfolios)parts.push(`Backtest ${bt.source||""}: ${bt.portfolios} portfolios, ${bt.first||"?"} → ${bt.last||"?"} (${bt.dates} days)`);
+ st.textContent=parts.join(" · ");st.classList.toggle("err",!!data.error);
+ renderCatalog();
+}
+
+function renderMarginInputs(){
+ const symbols=[...new Set([...calc.map(c=>c.symbol).filter(Boolean),...Object.keys(margins)])].sort();
+ $("marginInputs").innerHTML=symbols.map(s=>`<label>${esc(s)}<input type="number" min="0" step="1000" data-symbol="${esc(s)}" value="${margins[s]??""}" placeholder="enter margin"></label>`).join(" ");
+ $("marginInputs").querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{
+  const n=Number(inp.value);if(inp.value.trim()===""||!Number.isFinite(n)||n<=0)delete margins[inp.dataset.symbol];else margins[inp.dataset.symbol]=n;
+  store.set("strategyBaseMargins",margins);renderCatalog();}));
+}
+const marginFor=sym=>{const n=margins[String(sym||"").toUpperCase()];return Number.isFinite(n)&&n>0?n:null;};
+function capitalFor(c){
+ const m=marginFor(c.symbol);if(!m||!c.legs?.length)return null;
+ const lots=c.legs.filter(l=>!l.idle).reduce((s,l)=>s+(l.lots||0),0);
+ return lots>0?lots*m/2:null;
+}
+function legSlInfo(raw){
+ const threshold=numInput("slThreshold"),missing=[],over=[];let maxPct=null;
+ (raw?.legs||[]).forEach((leg,i)=>{
+  const num=leg.leg_sno??i+1,type=String(leg.sl_type||"").toLowerCase(),v=leg.sl_value,val=typeof v==="object"&&v?Number(v.value):Number(v);
+  if(type==="none"||v==null||v===""||!Number.isFinite(val)||val===0){missing.push(`L${num}`);return;}
+  if(typeof v==="object"&&v.is_percent===true){maxPct=maxPct===null?val:Math.max(maxPct,val);if(Number.isFinite(threshold)&&val>threshold)over.push(`L${num}: ${val}%`);}
+ });
+ return{missing,over,maxPct};
+}
+function riskRating(c,raw){
+ const bt=c.bt,cap=capitalFor(c);
+ if(!bt||!(bt.days>0)||!(cap>0))return null;
+ const sl=legSlInfo(raw),factors=[];
+ const add=(label,value,max)=>{const points=Math.min(max,Math.max(0,value));factors.push({label,points});};
+ add(`Closing max DD ${pctText(Math.abs(bt.max_dd||0)/cap*100)}`,Math.abs(bt.max_dd||0)/cap/.08*3,3);
+ add(`Worst intraday low ${bt.worst_intraday==null?"unavailable":pctText(Math.abs(Math.min(0,bt.worst_intraday))/cap*100)}`,
+     bt.worst_intraday==null?0:Math.abs(Math.min(0,bt.worst_intraday))/cap/.06*2,2);
+ add(`Daily high–low P&L range ${bt.max_daily_range==null?"unavailable":pctText(bt.max_daily_range/cap*100)}`,
+     bt.max_daily_range==null?0:bt.max_daily_range/cap/.10,1);
+ add(`Configured max loss ${c.maxLoss==null?"missing":pctText(c.maxLoss/cap*100)}`,
+     c.maxLoss==null?1.5:c.maxLoss/cap/.04*1.5,1.5);
+ add(`Highest leg SL ${sl.maxPct==null?"missing":sl.maxPct+"%"}${sl.missing.length?"; leg SL missing":""}`,
+     sl.missing.length?1:sl.maxPct==null?1:sl.maxPct/150,1);
+ add(`Underwater on ${bt.dd_days??0}/${bt.days} traded days`,(bt.dd_days||0)/bt.days/.75*.5,.5);
+ add(`Longest DD spell ${bt.max_dd_streak??0} traded days`,(bt.max_dd_streak||0)/Math.max(1,bt.days)/.20*.5,.5);
+ const score=Math.round(Math.min(10,1+factors.reduce((n,f)=>n+f.points,0))*10)/10;
+ return{score,factors,limited:bt.days<20};
+}
+const numInput=id=>{const t=$(id).value.trim();return t===""?NaN:Number(t);};
+function stableConfig(value){
+ if(Array.isArray(value))return value.map(stableConfig);
+ if(value&&typeof value==="object"){const ignored=new Set(["id","portfolio_id","portfolioId","strategy_tag","strategyTag","enabled","updated_at","temporary","is_temporary"]);
+  return Object.fromEntries(Object.keys(value).filter(k=>!ignored.has(k)).sort().map(k=>[k,stableConfig(value[k])]));}
+ return value;
+}
+const sumOrNull=arr=>{const v=arr.filter(x=>x!=null&&Number.isFinite(x));return v.length?v.reduce((a,b)=>a+b,0):null;};
+
+function baseItems(){
+ const items=catalog.map((r,i)=>({r,raw:catalogRaw[i]||{},c:calc[i]||{},members:[i]}));
+ if(!$("collapseIdentical").checked)return items;
+ const byKey=new Map(),out=[];
+ for(const it of items){
+  const tag=it.r["Strategy tag"]||"";
+  if(!tag||!it.c.hasConfig){out.push(it);continue;}
+  const key=tag+"\u0000"+JSON.stringify(stableConfig(it.raw));
+  if(!byKey.has(key)){byKey.set(key,[]);out.push({groupKey:key});}
+  byKey.get(key).push(it);
+ }
+ return out.map(it=>{
+  if(!it.groupKey)return it;
+  const g=byKey.get(it.groupKey);if(g.length===1)return g[0];
+  const tag=g[0].r["Strategy tag"];
+  return{r:{...g[0].r,"Portfolio / strategy name":`${tag} (${g.length} identical)`,"Enabled":`${g.filter(x=>x.r.Enabled==="Yes").length}/${g.length} enabled`,
+    "Updated":g.map(x=>x.r.Updated).sort().at(-1)||"—"},raw:g[0].raw,c:g[0].c,members:g.flatMap(x=>x.members),group:g};
+ });
+}
+
+function tableRows(){
+ const slThr=$("slThreshold").value||"?",lossThr=numInput("maxLossThreshold");
+ return baseItems().map(it=>{
+  const parts=it.group||[it],cs=parts.map(p=>p.c);
+  const cap=sumOrNull(cs.map(capitalFor)),loss=sumOrNull(cs.map(c=>c.maxLoss));
+  const allCap=cs.every(c=>capitalFor(c)!=null);
+  const lossPct=loss!=null&&cap&&allCap?loss/cap*100:null;
+  const bts=cs.map(c=>c.bt).filter(Boolean),pnl=sumOrNull(bts.map(b=>b.pnl));
+  const single=parts.length===1?cs[0].bt:null;
+  const sl=legSlInfo(it.raw),flags=[];
+  const riskCandidates=parts.map(p=>riskRating(p.c,p.raw)).filter(Boolean);
+  const risk=riskCandidates.length?riskCandidates.reduce((a,b)=>b.score>a.score?b:a):null;
+  if(sl.over.length)flags.push({t:`Leg SL > ${slThr}% (${sl.over.join(", ")})`});
+  if(it.c.hasConfig&&sl.missing.length)flags.push({t:`No leg SL (${sl.missing.join(", ")})`,high:1});
+  if(lossPct!=null&&Number.isFinite(lossThr)&&lossPct>lossThr)flags.push({t:`Max loss ${lossPct.toFixed(2)}% of deployed`,high:1});
+  const recon=[...new Set(cs.flatMap(c=>c.recon||[]))];
+  const changes=parts.length===1?(cs[0].changes||[]):[...new Set(cs.flatMap(c=>c.changes||[]))];
+  const changed=cs.some(c=>c.changeState==="changed"||c.changeState==="new");
+  const reason=cs[0].maxLossReason;
+  const N={"Risk-o-meter":risk?.score??null,"Capital deployed":cap,"Max loss ₹":loss,"Max loss % deployed":lossPct,"BT P&L":pnl,
+   "BT return % capital":pnl!=null&&cap&&allCap?pnl/cap*100:null,"BT max DD":single?.max_dd??null,"BT win %":single?.win_pct??null,
+   "BT worst day":single?.worst_day??null,"BT worst intraday":single?.worst_intraday??null,"BT days":single?.days??null,"Legs":Number(it.r.Legs)};
+  const row={...it.r,
+   "Risk-o-meter":risk?`${risk.score}/10${risk.limited?" · limited history":""}`:"Not scored",
+   "Risk flags":flags.length?flags.map(f=>f.t).join(" · "):"No detected flags",
+   "Reconciliation":recon.length?recon.join(" · "):"OK",
+   "Changes since last fetch":changes.length?changes.join(" · "):(cs[0].changeState==="first"?"—":"No change"),
+   "Capital deployed":cap==null?"Margin not set":inr(cap),
+   "Max loss ₹":loss==null?`Not scored · ${reason||""}`:inr(loss)+(parts.length===1&&cs[0].maxLossBasis&&cs[0].maxLossBasis!=="absolute"?` (${cs[0].maxLossBasis})`:""),
+   "Max loss % deployed":pctText(lossPct),
+   "BT P&L":bts.length?inr(pnl):"—","BT return % capital":pctText(N["BT return % capital"]),
+   "BT max DD":inr(N["BT max DD"]),"BT win %":N["BT win %"]==null?"—":N["BT win %"].toFixed(1)+"%",
+   "BT worst day":inr(N["BT worst day"]),"BT worst intraday":inr(N["BT worst intraday"]),"BT days":N["BT days"]??"—",
+   "Portfolio count":String(parts.length)};
+  return{...row,__it:it,__sl:sl,__risk:risk,__riskCount:riskCandidates.length,__sl:sl,__flags:flags,__recon:recon,__changed:changed,__N:N};
+ });
+}
+
+function visibleRows(){
+ const tag=$("tagFilter").value,q=$("search").value.trim().toLowerCase(),slMode=$("slMode").value,lossThr=numInput("maxLossThreshold"),en=$("enabledFilter").value;
+ let rows=tableRows().filter(r=>{
+  if(tag!=="All tags"&&r["Strategy tag"]!==tag)return false;
+  if(q&&!COLS.some(c=>String(r[c]??"").toLowerCase().includes(q)))return false;
+  const hasOver=r.__sl.over.length>0,hasNone=r.__it.c.hasConfig&&r.__sl.missing.length>0;
+  if(slMode==="over"&&!hasOver)return false;
+  if(slMode==="none"&&!hasNone)return false;
+  if(slMode==="over_or_none"&&!hasOver&&!hasNone)return false;
+  const lp=r.__N["Max loss % deployed"];
+  if($("onlyMaxLoss").checked&&!(lp!=null&&Number.isFinite(lossThr)&&lp>lossThr))return false;
+  if($("onlyRecon").checked&&!r.__recon.length)return false;
+  if($("onlyChanged").checked&&!r.__changed)return false;
+  if(en==="yes"&&!(r.Enabled==="Yes"||/^[1-9]\d*\//.test(String(r.Enabled))))return false;
+  if(en==="no"&&r.Enabled==="Yes")return false;
+  for(const [c,allowed] of colFilters)if(!allowed.has(String(r[c]??"")))return false;
+  return true;
+ });
+ if(sortCol){
+  rows.sort((a,b)=>{
+   let cmp;
+   if(NUM_COLS.has(sortCol)){const x=a.__N[sortCol],y=b.__N[sortCol],xn=x!=null&&Number.isFinite(x),yn=y!=null&&Number.isFinite(y);
+    if(!xn&&!yn)return 0;if(!xn)return 1;if(!yn)return -1;cmp=x-y;}
+   else cmp=String(a[sortCol]??"").localeCompare(String(b[sortCol]??""),undefined,{numeric:true,sensitivity:"base"});
+   return sortAsc?cmp:-cmp;});
+ }
+ return rows;
+}
+const shownCols=()=>columnOrder.filter(c=>c==="Portfolio / strategy name"||!hidden.has(c));
+
+function cellHtml(r,c){
+ const it=r.__it,single=!it.group;
+ if(c==="Risk-o-meter"){
+  const risk=r.__risk;if(!risk)return '<span class="badge info" title="Requires matched backtest days and a configured capital estimate">Not scored</span>';
+  const level=risk.score>=7?"high":risk.score>=4?"medium":"low";
+  const notes=risk.factors.map(f=>`${esc(f.label)}: +${f.points.toFixed(2)}`).join("<br>");
+  return `<details class="riskMeter ${level}"><summary>${risk.score}/10${risk.limited?" <small>limited</small>":""}${r.__riskCount>1?" <small>highest</small>":""}<span class="track"><span class="fill" style="width:${risk.score*10}%"></span></span></summary><div class="reasons">${notes}<br>Base: 1.0 · Higher = more risk.${risk.limited?"<br>Fewer than 20 traded days: treat cautiously.":""}</div></details>`;
+ }
+ if(c==="Portfolio / strategy name"){const href=single&&it.c.btLink;return href?`<a href="${esc(href)}" target="_blank" title="Open this portfolio's backtest dashboard">${esc(r[c])}</a>`:esc(r[c]);}
+ if(c==="Strategy tag"&&it.c.tagLink)return `<a href="${esc(it.c.tagLink)}" target="_blank" title="Open this tag's backtest dashboard">${esc(r[c])}</a>`;
+ if(c==="Risk flags")return r.__flags.length?r.__flags.map(f=>`<span class="badge ${f.high?"high":""}">${esc(f.t)}</span>`).join(""):'<span class="badge ok">No detected flags</span>';
+ if(c==="Reconciliation")return r.__recon.length?r.__recon.map(t=>`<span class="badge ${/beyond|only|unreadable/i.test(t)?"high":""}">${esc(t)}</span>`).join(""):'<span class="badge ok">OK</span>';
+ if(c==="Changes since last fetch")return r.__changed?String(r[c]).split(" · ").map(t=>`<span class="badge info">${esc(t)}</span>`).join(""):esc(r[c]);
+ if(NUM_COLS.has(c)){const v=r.__N[c],cls=c.startsWith("BT")&&v!=null&&c!=="BT days"&&c!=="BT win %"?(v<0?"neg":v>0?"pos":""):"";return `<span class="${cls}">${esc(r[c])}</span>`;}
+ return esc(r[c]);
+}
+
+function renderCatalog(){
+ const rows=visibleRows(),cols=shownCols();
+ $("catalogHead").innerHTML="<tr>"+cols.map(c=>`<th draggable="true" data-col="${esc(c)}"><button class="headButton" type="button" data-col="${esc(c)}">${esc(c)}<span class="headArrow">${colFilters.has(c)?" ▾":""}${sortCol===c?(sortAsc?" ↑":" ↓"):""}</span></button><span class="dragHandle" draggable="true" title="Drag to reorder column" aria-label="Drag to reorder column">⋮⋮</span></th>`).join("")+"</tr>";
+ $("catalogHead").querySelectorAll(".headButton").forEach(b=>b.onclick=e=>{e.stopPropagation();columnMenu(b.dataset.col,b);});
+ bindColumnDrag();
+ $("catalogBody").innerHTML=rows.length?rows.map((r,i)=>{
+  const enabled=r.Enabled==="Yes"||/^[1-9]\d*\//.test(String(r.Enabled));
+  return `<tr data-row="${i}" class="${enabled?"":"disabled"} ${r.__flags.length||r.__recon.length?"risk-row":""}">`+cols.map(c=>`<td class="${NUM_COLS.has(c)?"num":""}">${cellHtml(r,c)}</td>`).join("")+"</tr>";
+ }).join(""):`<tr><td class="empty" colspan="${cols.length}">${catalog.length?"No portfolios match these filters.":"No portfolios loaded."}</td></tr>`;
+ $("catalogBody").querySelectorAll("tr[data-row]").forEach(tr=>tr.ondblclick=()=>showJson(rows[Number(tr.dataset.row)]));
+ $("rowCount").textContent=`${rows.length} shown · ${catalog.length} rows`;
+ renderSummary(rows);
+ requestAnimationFrame(updateHorizontalSlider);
+}
+
+function updateHorizontalSlider(){const box=$("catalogScroll"),slider=$("horizontalSlider"),max=Math.max(0,box.scrollWidth-box.clientWidth);slider.max=String(max);slider.value=String(Math.min(max,box.scrollLeft));slider.disabled=max===0;$("horizontalPosition").textContent=max===0?"All columns visible":box.scrollLeft<=1?"Left":box.scrollLeft>=max-1?"Right":`${Math.round(box.scrollLeft/max*100)}%`;}
+function bindColumnDrag(){let moving=null;const heads=[...$("catalogHead").querySelectorAll("th[data-col]")];const clear=()=>heads.forEach(h=>h.classList.remove("dragging","dropBefore","dropAfter"));for(const th of heads){th.ondragstart=e=>{moving=th.dataset.col;th.classList.add("dragging");e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",moving);closeMenu();};th.ondragover=e=>{if(!moving||moving===th.dataset.col)return;e.preventDefault();clear();const after=e.clientX>th.getBoundingClientRect().left+th.offsetWidth/2;th.classList.add(after?"dropAfter":"dropBefore");e.dataTransfer.dropEffect="move";};th.ondrop=e=>{e.preventDefault();if(!moving||moving===th.dataset.col){clear();return;}const after=e.clientX>th.getBoundingClientRect().left+th.offsetWidth/2;columnOrder=columnOrder.filter(c=>c!==moving);let at=columnOrder.indexOf(th.dataset.col);columnOrder.splice(at+(after?1:0),0,moving);store.set("columnOrder",columnOrder);moving=null;clear();renderCatalog();};th.ondragend=()=>{moving=null;clear();};}}
+$("catalogScroll").addEventListener("scroll",updateHorizontalSlider,{passive:true});$("horizontalSlider").addEventListener("input",e=>{$("catalogScroll").scrollLeft=Number(e.target.value);updateHorizontalSlider();});window.addEventListener("resize",updateHorizontalSlider);
+
+function renderSummary(rows){
+ const flat=rows.flatMap(r=>(r.__it.group||[r.__it]).map(p=>({p,r})));
+ const caps=flat.map(x=>capitalFor(x.p.c)),cap=sumOrNull(caps);
+ const pnl=sumOrNull(flat.map(x=>x.p.c.bt?.pnl??null));
+ const paired=flat.filter(x=>x.p.c.bt&&capitalFor(x.p.c)!=null);
+ const pairedPnl=sumOrNull(paired.map(x=>x.p.c.bt.pnl)),pairedCap=sumOrNull(paired.map(x=>capitalFor(x.p.c)));
+ const stats=[
+  ["Portfolios shown",flat.length,""],
+  ["Enabled",flat.filter(x=>x.p.r.Enabled==="Yes").length,""],
+  ["Risk-flagged rows",rows.filter(r=>r.__flags.length).length,"warn"],
+  ["Reconciliation issues",rows.filter(r=>r.__recon.length).length,"warn"],
+  ["Changed / new",rows.filter(r=>r.__changed).length,""],
+  ["Capital deployed",cap==null?"—":inr(cap)+(caps.some(c=>c==null)?" *":""),""],
+  ["BT P&L (shown)",inr(pnl),pnl==null?"":pnl<0?"warn":"pos"],
+  ["BT return on capital",pairedPnl!=null&&pairedCap?pctText(pairedPnl/pairedCap*100):"—",""]];
+ $("summary").innerHTML=stats.map(([l,v,c])=>`<div class="stat ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")+
+  (caps.some(c=>c==null)?'<div class="stat"><span>* rows without a margin for their index are excluded from capital and return</span></div>':"");
+}
+
+function showJson(r){
+ const it=r.__it,raw=it.group?{strategy_tag:it.r["Strategy tag"],identical_portfolios:it.group.map(x=>x.c.id),shared_configuration:it.raw}:
+  {configuration:it.raw,backtest:it.c.bt||null,reconciliation:it.c.recon,changes_since_last_fetch:it.c.changes};
+ $("jsonTitle").textContent="Fetched JSON · "+(it.r["Portfolio / strategy name"]||"");
+ $("jsonText").textContent=JSON.stringify(raw,null,2);$("jsonPanel").style.display="flex";
+}
+$("closeJson").onclick=()=>$("jsonPanel").style.display="none";
+$("copyJson").onclick=()=>navigator.clipboard?.writeText($("jsonText").textContent);
+
+function closeMenu(){activeMenu?.remove();activeMenu=null;}
+function placeMenu(menu,anchor){const rect=anchor.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-295))+"px";menu.style.top=Math.max(8,Math.min(rect.bottom+3,innerHeight-430))+"px";}
+function columnMenu(col,anchor){
+ closeMenu();
+ const values=[...new Set(tableRows().map(r=>String(r[col]??"")))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ const selected=new Set(colFilters.get(col)||values);
+ const menu=document.createElement("div");menu.className="menu";
+ menu.innerHTML=`<strong>${esc(col)}</strong><div class="actions"><button data-sort="asc">Sort ↑</button><button data-sort="desc">Sort ↓</button><button data-all="1">Select all</button><button data-none="1">Deselect all</button>${col!=="Portfolio / strategy name"?'<button data-hide="1">Hide column</button>':""}</div><input type="search" placeholder="Search values…"><div class="options"></div><div class="actions"><button data-apply="1">Apply</button><button data-clear="1">Clear filter</button></div>`;
+ document.body.appendChild(menu);activeMenu=menu;placeMenu(menu,anchor);
+ const options=menu.querySelector(".options"),search=menu.querySelector("input[type=search]");
+ const paint=()=>{const q=search.value.toLowerCase();
+  options.innerHTML=values.filter(v=>v.toLowerCase().includes(q)).map(v=>`<label><input type="checkbox" value="${esc(v)}" ${selected.has(v)?"checked":""}> ${esc(v||"(blank)")}</label>`).join("");
+  options.querySelectorAll("input").forEach(cb=>cb.onchange=()=>cb.checked?selected.add(cb.value):selected.delete(cb.value));};
+ paint();search.oninput=paint;search.focus();
+ menu.querySelector("[data-all]").onclick=()=>{values.forEach(v=>selected.add(v));paint();};
+ menu.querySelector("[data-none]").onclick=()=>{selected.clear();paint();};
+ menu.querySelector("[data-hide]")?.addEventListener("click",()=>{hidden.add(col);store.set("hidden",[...hidden]);colFilters.delete(col);closeMenu();renderCatalog();});
+ menu.querySelector("[data-clear]").onclick=()=>{colFilters.delete(col);closeMenu();renderCatalog();};
+ menu.querySelector("[data-apply]").onclick=()=>{if(selected.size===values.length)colFilters.delete(col);else colFilters.set(col,new Set(selected));closeMenu();renderCatalog();};
+ menu.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{sortCol=col;sortAsc=b.dataset.sort==="asc";closeMenu();renderCatalog();});
+}
+$("columnsBtn").onclick=e=>{
+ e.stopPropagation();closeMenu();
+ const menu=document.createElement("div");menu.className="menu";
+ menu.innerHTML=`<strong>Visible columns</strong><div class="options">${COLS.slice(1).map(c=>`<label><input type="checkbox" value="${esc(c)}" ${hidden.has(c)?"":"checked"}> ${esc(c)}</label>`).join("")}</div><div class="actions"><button data-all="1">Show all</button><button data-default="1">Defaults</button></div>`;
+ document.body.appendChild(menu);activeMenu=menu;placeMenu(menu,e.currentTarget);
+ const save=()=>{store.set("hidden",[...hidden]);renderCatalog();};
+ menu.querySelectorAll(".options input").forEach(cb=>cb.onchange=()=>{cb.checked?hidden.delete(cb.value):hidden.add(cb.value);save();});
+ menu.querySelector("[data-all]").onclick=()=>{hidden.clear();save();closeMenu();};
+ menu.querySelector("[data-default]").onclick=()=>{hidden=new Set(DEFAULT_HIDDEN);save();closeMenu();};
+};
+document.addEventListener("click",e=>{if(activeMenu&&!activeMenu.contains(e.target))closeMenu();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeMenu();$("jsonPanel").style.display="none";}});
+
+$("resetFilters").onclick=()=>{colFilters.clear();sortCol=null;$("tagFilter").value="All tags";$("search").value="";$("slMode").value="all";
+ for(const id of ["onlyMaxLoss","onlyRecon","onlyChanged","collapseIdentical"])$(id).checked=false;$("enabledFilter").value="all";renderCatalog();};
+for(const id of ["tagFilter","slMode","enabledFilter","collapseIdentical","onlyMaxLoss","onlyRecon","onlyChanged"])$(id).addEventListener("change",()=>{if(PERSIST.includes(id))store.set("ui:"+id,$(id).type==="checkbox"?$(id).checked:$(id).value);renderCatalog();});
+for(const id of ["search","slThreshold","maxLossThreshold"])$(id).addEventListener("input",()=>{if(PERSIST.includes(id))store.set("ui:"+id,$(id).value);renderCatalog();});
+
+function download(text,name,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+const stamp=()=>new Date().toISOString().slice(0,16).replace(/[:T]/g,"");
+$("exportCsv").onclick=()=>{const rows=visibleRows(),cols=shownCols(),cell=v=>'"'+String(v??"").replaceAll('"','""')+'"';
+ download("﻿"+[cols.map(cell).join(","),...rows.map(r=>cols.map(c=>cell(r[c])).join(","))].join("\r\n"),`mtquant_strategy_catalog_${stamp()}.csv`,"text/csv;charset=utf-8");};
+$("exportJson").onclick=()=>download(JSON.stringify({source:"mtQuant read-only portfolio configuration",meta,portfolios:catalogRaw.map((raw,i)=>({id:calc[i]?.id,configuration:raw,backtest:calc[i]?.bt||null,reconciliation:calc[i]?.recon||[],changes:calc[i]?.changes||[]}))},null,2),`mtquant_strategy_catalog_${stamp()}.json`,"application/json");
+
+$("refreshCatalog").onclick=async()=>{
+ const btn=$("refreshCatalog");btn.disabled=true;btn.textContent="Refreshing…";
+ try{const res=await fetch("/api/catalog/refresh?includeTemporary="+(meta.includeTemporary?"true":"false"),{method:"POST"});
+  const data=await res.json();if(!res.ok)throw new Error(data.error||"Refresh failed");setCatalog(data);}
+ catch(e){const st=$("catalogStatus");st.textContent="Refresh failed; showing the last loaded snapshot. "+e.message;st.classList.add("err");}
+ finally{btn.disabled=false;btn.textContent="Refresh from mtQuant";}
+};
+const finishSelection=()=>{
+ const frame=$("reportFrame");
+ if(!frame.contentWindow?.mtquantFinishSelection)throw new Error("The backtest report is still loading. Wait for it to finish, then click Finish again.");
+ const selection=frame.contentWindow.mtquantFinishSelection();
+ return selection;
+};
+const finishError=e=>{$("finishStatus").textContent=e.message||String(e);};
+$("finishBtn").onclick=async()=>{
+ finishPlan=null;$("finishOverlay").style.display="flex";$("finishIntro").textContent="Checking the selected report portfolios against current mtQuant settings…";
+ $("finishKeep").innerHTML=$("finishDelete").innerHTML="";$("finishScope").textContent=$("finishStatus").textContent="";
+ $("finishPhrase").textContent="—";$("finishConfirm").value="";$("finishExecute").disabled=true;
+ try{
+  const selection=finishSelection();
+  const res=await fetch("/api/finish/preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({run_id:currentRunId,keep_ids:selection.ids})});
+  const data=await res.json();if(!res.ok)throw new Error((data.error||"Preview failed")+(data.unmatched?"\nMissing: "+data.unmatched.join(", "):"")+(data.unreadable?"\nUnreadable: "+data.unreadable.join(", "):""));
+  finishPlan=data;
+  $("finishIntro").textContent=`mtQuant checked ${data.fetched}. Review every portfolio before confirming.`;
+  $("finishKeepTitle").textContent=`Keep (${data.keep.length})`;$("finishDeleteTitle").textContent=`Delete (${data.delete.length})`;
+  $("finishKeep").innerHTML=data.keep.map(id=>`<li>${esc(id)}</li>`).join("");
+  $("finishDelete").innerHTML=data.delete.map(id=>`<li>${esc(id)}</li>`).join("")||"<li>None</li>";
+  $("finishScope").textContent=data.scope+". Exact saved IDs are kept; backtest re-entry IDs keep their saved original only when that original exists. Other saved IDs appear in Delete."
+   +(data.aliases?.length?" Re-entry mapping: "+data.aliases.map(x=>x.report+" → "+x.saved).join("; ")+".":"")
+   +(data.absent?.length?" Selected report IDs absent from mtQuant (nothing to keep/delete for these): "+data.absent.join(", ")+".":"");
+  $("finishPhrase").textContent=data.confirmation;
+  if(!data.delete.length)$("finishStatus").textContent="Nothing to delete. The selected report portfolios already cover the mtQuant inventory in this scope.";
+ }catch(e){finishError(e);}
+};
+$("finishConfirm").oninput=()=>{$("finishExecute").disabled=!finishPlan||!finishPlan.delete.length||$("finishConfirm").value!==finishPlan.confirmation;};
+$("finishClose").onclick=()=>{$("finishOverlay").style.display="none";finishPlan=null;};
+$("finishExecute").onclick=async()=>{
+ if(!finishPlan||$("finishConfirm").value!==finishPlan.confirmation)return;
+ const btn=$("finishExecute");btn.disabled=true;$("finishStatus").textContent="Rechecking mtQuant inventory and saving a configuration copy…";
+ try{
+  const selection=finishSelection();
+  const keepA=selection.ids.map(x=>x.toLowerCase()).sort().join("\n"),keepB=finishPlan.report_selected.map(x=>x.toLowerCase()).sort().join("\n");
+  if(keepA!==keepB)throw new Error("The report selection changed. Close this preview and click Finish again.");
+  const res=await fetch("/api/finish/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:finishPlan.token,confirmation:$("finishConfirm").value,keep_ids:selection.ids})});
+  const data=await res.json();if(!res.ok)throw new Error((data.error||"Deletion failed")+(data.deleted?.length?`\nAlready deleted: ${data.deleted.join(", ")}`:"")+(data.backup?`\nConfiguration copy: ${data.backup}`:""));
+  $("finishIntro").textContent="Finish completed.";$("finishStatus").textContent=`${data.message}\nConfiguration copy: ${data.backup}`;
+  $("finishClose").textContent="Close";finishPlan=null;$("refreshCatalog").click();
+ }catch(e){finishPlan=null;finishError(e);}
+};
+$("uploadForm").onsubmit=async e=>{
+ e.preventDefault();const form=e.currentTarget,btn=$("buildBtn");
+ $("buildError").textContent="";$("buildProgress").style.display="block";btn.disabled=true;btn.textContent="Building…";
+ try{const res=await fetch("/api/build",{method:"POST",body:new FormData(form)});
+  const data=await res.json();if(!res.ok)throw new Error(data.error||"Build failed");
+  currentRunId=data.run_id;$("uploadCard").style.display="none";$("mainApp").style.display="flex";$("reportFrame").src=data.report_url;
+  $("sourceLabel").textContent=`Backtest: ${data.source_name} · report copy generated ${data.report_updated}`;setCatalog(data.catalog);}
+ catch(err){$("buildError").textContent=err.message;$("buildProgress").style.display="none";btn.disabled=false;btn.textContent="Build combined dashboard";}
+};
+$("newReport").onclick=()=>{if(confirm("Load another backtest report? The current combined run remains saved.")){
+ currentRunId=null;finishPlan=null;$("finishOverlay").style.display="none";
+ $("mainApp").style.display="none";$("uploadCard").style.display="block";$("buildBtn").disabled=false;$("buildBtn").textContent="Build combined dashboard";$("buildProgress").style.display="none";$("buildError").textContent="";}};
+</script></body></html>
